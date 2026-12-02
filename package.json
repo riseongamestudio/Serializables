@@ -9,6 +9,10 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.utils": "2.0.0"
+    "com.riseon.utils": "3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/riseongamestudio/Serializables.git"
   }
 }

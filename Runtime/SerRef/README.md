@@ -19,12 +19,6 @@ firstReward.Value?.Give();
 foreach (var r in rewards) r.Give();
 ```
 
-| Thành viên | Ý nghĩa |
-|---|---|
-| `Value`, `IsNull` | Instance đang giữ, trống hay không |
-| `ListSerRef<T>` | `IList<T>`, dùng như list thường |
-| `source.ToListSerRef()` | Tạo `ListSerRef<T>` từ một `IEnumerable<T>` |
-
 ## Vì sao dùng `ListSerRef<T>`
 
 Với `[SerializeReference] List<T>`, Odin coi cả list là một reference và cho chọn
@@ -38,9 +32,10 @@ là một `SerRef<T>` có ô chọn type riêng.
   trên từng lớp, kể cả lớp rỗng chỉ để đóng một generic. Thiếu thì Unity vẫn lưu
   nhưng ghi warning mỗi lần serialize.
 - **Đổi tên là mất dữ liệu.** Instance được lưu theo assembly, namespace và tên lớp.
-  Đổi tên lớp, chuyển namespace hay assembly thì mọi instance đã lưu mất im lặng,
-  trừ khi gắn `[MovedFrom]` nêu tên cũ. Nhãn đặt bằng `[TypeRegistryItem]` của Odin
-  thì đổi thoải mái.
+  Người đổi tên lớp, namespace hay assembly phải chuyển type identity trong dữ
+  liệu của project tiêu thụ, gồm scene, prefab, asset và prefab override, rồi kiểm
+  save/load trước khi nâng pack. Nhãn `[TypeRegistryItem]` của Odin có thể đổi mà
+  không đổi type identity.
 - **Hai ô cùng trỏ một instance thì dính nhau.** Nhân bản một phần tử (vd.
   Duplicate Array Element) tạo hai ô chung một instance, kể cả sau save/load; sửa ô
   này ô kia đổi theo. Muốn hai instance riêng thì thêm phần tử mới rồi chọn type lại.

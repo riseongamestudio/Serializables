@@ -2,5 +2,5 @@
 
 namespace RiseOn.Serializables.Editor {
     [ResolverPriority(100)]
-    public class ListSerObjectResolver<TValue> : ProcessedMemberPropertyResolver<ListSerObject<TValue>> where TValue : class { }
+    internal class ListSerObjectResolver<TValue> : ProcessedMemberPropertyResolver<ListSerObject<TValue>> where TValue : class { }
 }

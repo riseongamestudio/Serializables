@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/Serializables",
+  "packages": [
+    {
+      "name": "com.riseon.serializables",
+      "path": ".",
+      "namespace": "RiseOn.Serializables"
+    }
+  ]
+}

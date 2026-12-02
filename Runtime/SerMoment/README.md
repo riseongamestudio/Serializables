@@ -22,7 +22,6 @@ SerMoment trusted = await NetworkTime.NowAsync();           // giờ mạng, c�
 ## Mục lục
 
 - [Luôn là UTC+0](#luôn-là-utc0)
-- [API](#api)
 - [Đọc từ chuỗi](#đọc-từ-chuỗi)
 - [Trong Inspector](#trong-inspector)
 - [Lưu JSON](#lưu-json)
@@ -36,28 +35,10 @@ khác thì tự truyền độ lệch: `ToDateTime(offset)`, `ToDateTimeOffset(o
 Khi tạo từ `DateTime`: `Kind` là `Local` thì được đổi sang UTC, `Unspecified` thì
 coi như đã là UTC. Phần dưới mili giây bị bỏ.
 
-## API
-
-| Thành viên | Ý nghĩa |
-|---|---|
-| `Now` | Thời điểm hiện tại theo đồng hồ máy |
-| `new SerMoment(unixMs)`, `new SerMoment(DateTime)`, `new SerMoment(DateTimeOffset)`, `FromUnixSeconds(seconds)` | Tạo |
-| `UnixEpoch`, `MinValue`, `MaxValue` | 1970-01-01, năm 1, năm 9999. `default` chính là `UnixEpoch` |
-| `UnixMs`, `UnixSeconds` | Số mili giây, số giây Unix |
-| `Utc` | `DateTime` có `Kind` là `Utc` |
-| `ToDateTime(offset)`, `ToDateTimeOffset(offset)` | Giờ ở nơi lệch `offset` so với UTC+0 |
-| `Year`, `Month`, `Day`, `Hour`, `Minute`, `Second`, `Millisecond`, `DayOfWeek`, `DayOfYear`, `TimeOfDay`, `Date` | Thành phần ở UTC+0. `Date` là 00:00 cùng ngày |
-| `Add(TimeSpan)`, `AddMilliseconds`, `AddSeconds`, `AddMinutes`, `AddHours`, `AddDays`, `AddMonths`, `AddYears`, `Subtract` | Cộng trừ, trả về giá trị mới |
-| `+`, `-`, `==`, `!=`, `<`, `>`, `<=`, `>=` | Như `DateTime`. `a - b` ra `TimeSpan` |
-| `ToString()`, `ToString(format)`, `ToString(format, provider)` | Mặc định ISO 8601 `2026-09-22T13:45:10.123Z`; `format` như của `DateTimeOffset` |
-| `Parse(text)`, `TryParse(text, out moment)` | Đọc từ chuỗi, xem [bên dưới](#đọc-từ-chuỗi) |
-
-- `DateTime` và `DateTimeOffset` gán thẳng vào `SerMoment` được. Chiều ngược lại
-  phải ép kiểu: ra `DateTime` có `Kind` là `Utc`, hoặc `DateTimeOffset` lệch +00:00.
-- Ra ngoài khoảng năm 1 tới năm 9999 thì ném `ArgumentOutOfRangeException`, như
-  `DateTime`.
-- `ToString(format)` không kèm `provider` thì dùng culture bất biến, nên
-  `"dd/MM/yyyy"` luôn ra `22/09/2026` dù máy đặt ngôn ngữ nào.
+Người chuyển thời điểm sang giờ địa phương cần truyền độ lệch rõ ràng vào
+`ToDateTime(offset)` hoặc `ToDateTimeOffset(offset)`. Giá trị ngoài năm 1–9999 gây
+`ArgumentOutOfRangeException`. Khi trao đổi chuỗi giữa các máy, `ToString(format)`
+dùng culture bất biến; `"dd/MM/yyyy"` giữ thứ tự ngày/tháng.
 
 ## Đọc từ chuỗi
 

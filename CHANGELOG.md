@@ -6,6 +6,52 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Sửa
+
+- Người chọn nhiều Unity object có thể bấm **Update keys** mà mỗi EnumMap giữ giá
+  trị riêng; một lần Ctrl+Z hoàn tác cả thao tác. Field map null để Odin cung cấp
+  thao tác tạo giá trị, không gây lỗi khi mở Inspector.
+- `ContainsKey` trả `false` cho số enum chưa khai báo, thống nhất với `TryGetValue`.
+- EnumMap nhận enum có alias: mỗi số một ô, tên chuẩn nhỏ nhất theo thứ tự ordinal;
+  dữ liệu Unity và JSON nhận mọi tên alias. Khi nhiều entry cùng số, tên chuẩn
+  được ưu tiên, rồi tên alias theo thứ tự lưu, cuối cùng mới khớp số.
+- `SerObject<T>.Value` trả `null` cho Unity object đã hủy, thống nhất với `IsNull`.
+  Drawer sửa được cả plain Odin tree; tree có Unity serialization root giữ Undo.
+- Callback của `ListSerObject` dùng `nameof`, được kiểm cả khi compile player.
+
+### Đổi
+
+- Hai resolver Odin `ListSerObjectResolver<T>` và `ListSerRefResolver<T>` là
+  implementation internal; Odin vẫn tự đăng ký chúng theo priority của pack.
+- Dependency tối thiểu `com.riseon.utils` là **3.0.0**; project phát triển dùng
+  source Utils local cho đến khi dependency này được phát hành.
+- README con tập trung vào tích hợp và dữ liệu lưu; người dùng xem khai báo/XML
+  trong code khi cần danh sách member.
+
+### Nâng cấp
+
+- Người viết Editor tool bỏ tham chiếu trực tiếp tới `ListSerObjectResolver<T>`
+  và `ListSerRefResolver<T>`; để Odin chọn resolver cho field `ListSerObject<T>`
+  hoặc `ListSerRef<T>`. Tool cần resolver riêng kế thừa base resolver của Odin.
+- Bản phát hành tiếp theo của Serializables cần **major 2.0.0** để thể hiện contract
+  đã bỏ `[FlattenSingleKey]` và drawer nhận drop trên `SerObject<T>[]` hoặc
+  `List<SerObject<T>>` trong dòng 1.0.x. Xóa `[FlattenSingleKey]` khỏi field; dùng
+  `ListSerObject<T>` khi cần picker/drop của pack. Không đổi tag đã phát hành.
+- Người nâng project cài Utils 3.0.0 cùng Serializables; sửa caller của Utils theo
+  CHANGELOG của Utils. Version và documentationUrl của manifest chờ bước phát hành.
+- Người có enum alias kiểm giá trị và bấm **Update keys** để lưu một entry chuẩn
+  cho mỗi số. Bước này không đổi field key hoặc GUID và không tự sửa dữ liệu project.
+
 ## [1.0.6] - 2026-11-26
 
 ### Thêm

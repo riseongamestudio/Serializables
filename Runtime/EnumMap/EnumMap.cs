@@ -14,7 +14,7 @@ namespace RiseOn.Serializables {
         [SerializeField] internal List<EnumMapEntry<TKey, TValue>> entries;
 
         /// <summary>
-        /// For each key of the current enum (in <see cref="EnumMapKeys{TKey}.Keys"/> order), the index of its entry in <see cref="entries"/>, or -1 when the saved data has no entry for it.<br/>
+        /// For each key of the current enum (in <see cref="EnumMapKeys{TKey}.keys"/> order), the index of its entry in <see cref="entries"/>, or -1 when the saved data has no entry for it.<br/>
         /// Null until resolved.
         /// </summary>
         private int[] entryIndices;
@@ -49,7 +49,7 @@ namespace RiseOn.Serializables {
         }
 
         public bool ContainsKey(TKey key) {
-            return true; // Yes, of course.
+            return EnumMapKeys<TKey>.ordinals.ContainsKey(key);
         }
 
         public bool TryGetValue(TKey key, out TValue value) {
@@ -91,7 +91,63 @@ namespace RiseOn.Serializables {
             return index < 0 ? default : entries[index].value;
         }
 
-        private int[] ResolvedEntryIndices => entryIndices ??= ResolveEntryIndices(entries ??= new());
+        private int[] ResolvedEntryIndices {
+            get {
+                return entryIndices ??= ResolveEntryIndices(entries ??= new());
+
+                static int[] ResolveEntryIndices(List<EnumMapEntry<TKey, TValue>> entries) {
+                    var keys    = EnumMapKeys<TKey>.keys;
+                    var names   = EnumMapKeys<TKey>.names;
+                    var indices = new int[keys.Length];
+
+                    if (MatchesEnum(entries)) {
+                        for (int i = 0; i < indices.Length; ++i) indices[i] = i;
+                        return indices;
+                    }
+
+                    var used = new bool[entries.Count];
+
+                    for (int i = 0; i < keys.Length; ++i) {
+                        indices[i] = -1;
+                        for (int j = 0; j < entries.Count; ++j) {
+                            if (used[j] || entries[j].name != names[i]) continue;
+
+                            indices[i] = j;
+                            used[j]    = true;
+                            break;
+                        }
+                    }
+
+                    for (int i = 0; i < keys.Length; ++i) {
+                        if (indices[i] >= 0) continue;
+
+                        for (int j = 0; j < entries.Count; ++j) {
+                            var name = entries[j].name;
+                            if (used[j] || name == null || !EnumMapKeys<TKey>.nameOrdinals.TryGetValue(name, out var ordinal) || ordinal != i) continue;
+
+                            indices[i] = j;
+                            used[j]    = true;
+                            break;
+                        }
+                    }
+
+                    var comparer = EqualityComparer<TKey>.Default;
+                    for (int i = 0; i < keys.Length; ++i) {
+                        if (indices[i] >= 0) continue;
+
+                        for (int j = 0; j < entries.Count; ++j) {
+                            if (used[j] || (entries[j].name != null && EnumMapKeys<TKey>.nameOrdinals.ContainsKey(entries[j].name)) || !comparer.Equals(entries[j].key, keys[i])) continue;
+
+                            indices[i] = j;
+                            used[j]    = true;
+                            break;
+                        }
+                    }
+
+                    return indices;
+                }
+            }
+        }
 
         private static int OrdinalOf(TKey key) {
             if (!EnumMapKeys<TKey>.ordinals.TryGetValue(key, out var ordinal)) throw new InvalidKeyException();
@@ -109,49 +165,6 @@ namespace RiseOn.Serializables {
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// Matches the saved entries to the keys of the current enum: by name first, then by number for the keys still unmatched.<br/>
-        /// The entries themselves are left untouched.
-        /// </summary>
-        private static int[] ResolveEntryIndices(List<EnumMapEntry<TKey, TValue>> entries) {
-            var keys    = EnumMapKeys<TKey>.keys;
-            var names   = EnumMapKeys<TKey>.names;
-            var indices = new int[keys.Length];
-
-            if (MatchesEnum(entries)) {
-                for (int i = 0; i < indices.Length; ++i) indices[i] = i;
-                return indices;
-            }
-
-            var used = new bool[entries.Count];
-
-            for (int i = 0; i < keys.Length; ++i) {
-                indices[i] = -1;
-                for (int j = 0; j < entries.Count; ++j) {
-                    if (used[j] || entries[j].name != names[i]) continue;
-
-                    indices[i] = j;
-                    used[j]    = true;
-                    break;
-                }
-            }
-
-            var comparer = EqualityComparer<TKey>.Default;
-            for (int i = 0; i < keys.Length; ++i) {
-                if (indices[i] >= 0) continue;
-
-                for (int j = 0; j < entries.Count; ++j) {
-                    if (used[j] || !comparer.Equals(entries[j].key, keys[i])) continue;
-
-                    indices[i] = j;
-                    used[j]    = true;
-                    break;
-                }
-            }
-
-            return indices;
         }
 
         void ISerializationCallbackReceiver.OnBeforeSerialize() { }
@@ -271,15 +284,28 @@ namespace RiseOn.Serializables {
     /// Keys and names of an enum, read once per enum type.
     /// </summary>
     internal static class EnumMapKeys<TKey> where TKey : struct, Enum {
-        internal static readonly TKey[]   keys  = (TKey[])Enum.GetValues(typeof(TKey));
-        internal static readonly string[] names = Enum.GetNames(typeof(TKey));
+        internal static readonly TKey[] keys;
+        internal static readonly string[] names;
+        internal static readonly Dictionary<TKey, int> ordinals = new();
+        internal static readonly Dictionary<string, int> nameOrdinals = new(StringComparer.Ordinal);
 
-        internal static readonly Dictionary<TKey, int> ordinals = CreateOrdinals();
+        static EnumMapKeys() {
+            var uniqueKeys = new List<TKey>();
+            foreach (TKey key in Enum.GetValues(typeof(TKey))) {
+                if (ordinals.ContainsKey(key)) continue;
+                ordinals.Add(key, uniqueKeys.Count);
+                uniqueKeys.Add(key);
+            }
 
-        private static Dictionary<TKey, int> CreateOrdinals() {
-            var ordinals = new Dictionary<TKey, int>(keys.Length);
-            for (int i = 0; i < keys.Length; ++i) ordinals.Add(keys[i], i);
-            return ordinals;
+            keys  = uniqueKeys.ToArray();
+            names = new string[keys.Length];
+            foreach (var name in Enum.GetNames(typeof(TKey))) {
+                var key     = (TKey)Enum.Parse(typeof(TKey), name);
+                var ordinal = ordinals[key];
+                nameOrdinals.Add(name, ordinal);
+                // Ordinal spelling makes the canonical name independent of declaration order.
+                if (names[ordinal] == null || string.CompareOrdinal(name, names[ordinal]) < 0) names[ordinal] = name;
+            }
         }
     }
 }

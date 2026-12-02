@@ -68,7 +68,13 @@ namespace RiseOn.Serializables {
         /// <see cref="DateTimeKind.Local"/> is converted to UTC, <see cref="DateTimeKind.Unspecified"/> is taken as UTC already.<br/>
         /// Anything under a millisecond is dropped.
         /// </summary>
-        public SerMoment(DateTime dateTime) : this(ToUnixMs(dateTime)) { }
+        public SerMoment(DateTime dateTime) {
+            var utc = dateTime.Kind is DateTimeKind.Local
+                ? dateTime.ToUniversalTime()
+                : DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
+
+            this = new SerMoment(new DateTimeOffset(utc).ToUnixTimeMilliseconds());
+        }
 
         /// <summary>Anything under a millisecond is dropped.</summary>
         public SerMoment(DateTimeOffset dateTimeOffset) : this(dateTimeOffset.ToUnixTimeMilliseconds()) { }
@@ -194,14 +200,6 @@ namespace RiseOn.Serializables {
 
         /// <summary>Gives the offset +00:00.</summary>
         public static explicit operator DateTimeOffset(SerMoment moment) => moment.ToDateTimeOffset();
-
-        private static long ToUnixMs(DateTime dateTime) {
-            var utc = dateTime.Kind is DateTimeKind.Local
-                ? dateTime.ToUniversalTime()
-                : DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
-
-            return new DateTimeOffset(utc).ToUnixTimeMilliseconds();
-        }
 
         #endregion
 

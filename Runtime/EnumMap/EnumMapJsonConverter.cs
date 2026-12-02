@@ -46,8 +46,7 @@ namespace RiseOn.Serializables {
             } else if (reader.TokenType is JsonToken.StartObject) {
                 // {"Name": value}: what Newtonsoft writes for the map when this converter is not compiled.
                 foreach (var property in JObject.Load(reader).Properties()) {
-                    var ordinal = Array.IndexOf(EnumMapKeys<TKey>.names, property.Name);
-                    if (ordinal >= 0) {
+                    if (EnumMapKeys<TKey>.nameOrdinals.TryGetValue(property.Name, out var ordinal)) {
                         entries.Add(new EnumMapEntry<TKey, TValue>(EnumMapKeys<TKey>.keys[ordinal], property.Name, ReadValue(property.Value, serializer)));
                     } else if (long.TryParse(property.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) {
                         entries.Add(new EnumMapEntry<TKey, TValue>((TKey)Enum.ToObject(typeof(TKey), number), null, ReadValue(property.Value, serializer)));
@@ -58,28 +57,29 @@ namespace RiseOn.Serializables {
             }
 
             entryIndices = null;
-        }
 
-        /// <summary>
-        /// Reads the saved number of an entry.<br/>
-        /// An entry without a readable number can still be matched by name.
-        /// </summary>
-        private static bool TryReadKey(JToken token, string name, out TKey key) {
-            if (token is JValue { Type: JTokenType.Integer } number) {
-                try {
-                    key = (TKey)Enum.ToObject(typeof(TKey), number.Value);
+            static bool TryReadKey(JToken token, string name, out TKey key) {
+                if (token is JValue { Type: JTokenType.Integer } number) {
+                    try {
+                        key = (TKey)Enum.ToObject(typeof(TKey), number.Value);
+                        return true;
+                    } catch (ArgumentException) { }
+                }
+
+                if (name != null && EnumMapKeys<TKey>.nameOrdinals.TryGetValue(name, out var ordinal)) {
+                    key = EnumMapKeys<TKey>.keys[ordinal];
                     return true;
-                } catch (ArgumentException) { }
+                }
+
+                key = default;
+                return false;
             }
 
-            var ordinal = name == null ? -1 : Array.IndexOf(EnumMapKeys<TKey>.names, name);
-            key = ordinal >= 0 ? EnumMapKeys<TKey>.keys[ordinal] : default;
-            return ordinal >= 0;
+            static TValue ReadValue(JToken token, JsonSerializer serializer) {
+                return token == null ? default : (TValue)token.ToObject(typeof(TValue), serializer);
+            }
         }
 
-        private static TValue ReadValue(JToken token, JsonSerializer serializer) {
-            return token == null ? default : (TValue)token.ToObject(typeof(TValue), serializer);
-        }
     }
 
     internal interface IEnumMapJson {

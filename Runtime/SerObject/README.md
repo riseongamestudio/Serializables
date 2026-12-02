@@ -10,18 +10,13 @@ object cài `IDamageable`" dù đó là component, ScriptableObject hay asset kh
 [SerializeField] private SerObject<IDamageable> target;
 [SerializeField] private ListSerObject<IDamageable> targets;
 
-target.Value?.Hit(10);             // null nếu object không cài IDamageable
+target.Value?.Hit(10);             // null when empty, destroyed, or incompatible
 if (!target.IsNull) { /* ... */ }
 foreach (var t in targets) t.Hit(1);
 ```
 
-| Thành viên | Ý nghĩa |
-|---|---|
-| `Value` | Object dưới dạng `T`, `null` nếu trống hoặc không cài `T` |
-| `IsNull` | Trống, hoặc object không cài `T` |
-| `==`, `Equals` | So với `SerObject<T>` khác hoặc với `T` |
-| `ListSerObject<T>` | `IList<T>` gồm các `SerObject<T>`, dùng như list thường |
-| `source.ToListSerObject()` | Tạo `ListSerObject<T>` từ một `IEnumerable<T>` |
+Người gọi qua interface có thể dùng `Value?.Hit(...)`: `Value` trả `null` khi
+Unity object đã bị hủy, trống hoặc không cài `T`, cùng nghĩa với `IsNull`.
 
 ## Trong Inspector
 
@@ -30,6 +25,10 @@ foreach (var t in targets) t.Hit(1);
   ra là tô sẵn giá trị đang gán.
 - Object chứa field là asset (prefab, ScriptableObject) thì chỉ chọn được asset;
   object trong scene thì chọn được cả object trong scene.
+- Người viết Odin window hoặc `PropertyTree` cho object C# thường vẫn chọn và sửa
+  được giá trị. Tree không có Unity owner cho phép chọn object trong scene; việc
+  giữ và lưu object C# đó thuộc nơi tạo tree. Unity Undo chỉ có khi tree có Unity
+  object làm serialization root.
 - `[InlineEditor]` trên field vẽ editor lồng của object được chọn.
 - `ListSerObject<T>` là một mục `[SectionList]` của `com.riseon.utils`: + mở cửa sổ tìm kiếm
   như trên và thêm object được chọn vào cuối, chọn None thì thêm một dòng trống. Kéo object

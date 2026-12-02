@@ -16,7 +16,7 @@ namespace RiseOn.Serializables {
         [DataMember(Name = nameof(value))]
         internal Object value;
 
-        public TValue Value => value as TValue;
+        public TValue Value => value == null ? null : value as TValue;
         public bool IsNull => value == null || value is not TValue;
 
         public SerObject(TValue value) {

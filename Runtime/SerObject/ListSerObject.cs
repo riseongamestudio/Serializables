@@ -9,7 +9,7 @@ namespace RiseOn.Serializables {
     [Serializable]
     [ForwardAttributesTo(nameof(items))]
     public class ListSerObject<TValue> : IList<TValue>, IReadOnlyList<TValue> where TValue : class {
-        [SerializeField, SectionList(Drop = "Dropped", Pick = "PickType")]
+        [SerializeField, SectionList(Drop = nameof(Dropped), Pick = nameof(PickType))]
         internal List<SerObject<TValue>> items = new();
 
         public int  Count      => items.Count;
@@ -68,7 +68,6 @@ namespace RiseOn.Serializables {
             return GetEnumerator();
         }
 
-#if UNITY_EDITOR
         private static Type PickType => typeof(TValue);
 
         // What an object dropped on the list adds: the object if it is a TValue, else a game object's first component that is.
@@ -77,7 +76,6 @@ namespace RiseOn.Serializables {
 
             return obj is GameObject gameObject && gameObject.TryGetComponent(typeof(TValue), out var component) ? new(component as TValue) : default;
         }
-#endif
 
         public struct Enumerator : IEnumerator<TValue> {
             private readonly List<SerObject<TValue>> items;

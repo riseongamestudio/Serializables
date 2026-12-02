@@ -36,7 +36,7 @@ namespace RiseOn.Serializables.Editor {
         protected override void DrawPropertyLayout(GUIContent label) {
             var moment   = ValueEntry.SmartValue;
             var isValid  = IsValid(moment);
-            var hasMixed = HasMixedValues();
+            var hasMixed = HasMixedValues(this);
 
             // The whole block, header plus sliders, so the prefab override bar covers all of it.
             var blockRect  = EditorGUILayout.BeginVertical();
@@ -55,7 +55,7 @@ namespace RiseOn.Serializables.Editor {
 
             if (SirenixEditorGUI.BeginFadeGroup(this, Property.State.Expanded)) {
                 EditorGUI.indentLevel++;
-                DrawSliders(isValid ? moment : SerMoment.UnixEpoch, hasMixed);
+                DrawSliders(this, isValid ? moment : SerMoment.UnixEpoch, hasMixed);
                 EditorGUI.indentLevel--;
             }
 
@@ -63,71 +63,70 @@ namespace RiseOn.Serializables.Editor {
 
             if (unityProperty != null) EditorGUI.EndProperty();
             EditorGUILayout.EndVertical();
-        }
 
-        /// <summary>Time first, then date, in the same order as the header.</summary>
-        private void DrawSliders(SerMoment moment, bool hasMixed) {
-            var utc = moment.Utc;
+            static void DrawSliders(SerMomentDrawer context, SerMoment moment, bool hasMixed) {
+                var utc = moment.Utc;
 
-            EditorGUI.showMixedValue = hasMixed;
-            EditorGUI.BeginChangeCheck();
+                EditorGUI.showMixedValue = hasMixed;
+                EditorGUI.BeginChangeCheck();
 
-            var hour        = EditorGUILayout.IntSlider(hourLabel, utc.Hour, 0, 23);
-            var minute      = EditorGUILayout.IntSlider(minuteLabel, utc.Minute, 0, 59);
-            var second      = EditorGUILayout.IntSlider(secondLabel, utc.Second, 0, 59);
-            var millisecond = EditorGUILayout.IntSlider(millisecondLabel, utc.Millisecond, 0, 999);
+                var hour        = EditorGUILayout.IntSlider(hourLabel, utc.Hour, 0, 23);
+                var minute      = EditorGUILayout.IntSlider(minuteLabel, utc.Minute, 0, 59);
+                var second      = EditorGUILayout.IntSlider(secondLabel, utc.Second, 0, 59);
+                var millisecond = EditorGUILayout.IntSlider(millisecondLabel, utc.Millisecond, 0, 999);
 
-            var day   = EditorGUILayout.IntSlider(dayLabel, utc.Day, 1, DateTime.DaysInMonth(utc.Year, utc.Month));
-            var month = EditorGUILayout.IntSlider(monthLabel, utc.Month, 1, 12);
-            var year  = EditorGUILayout.IntSlider(yearLabel, utc.Year, 1, 9999);
+                var day   = EditorGUILayout.IntSlider(dayLabel, utc.Day, 1, DateTime.DaysInMonth(utc.Year, utc.Month));
+                var month = EditorGUILayout.IntSlider(monthLabel, utc.Month, 1, 12);
+                var year  = EditorGUILayout.IntSlider(yearLabel, utc.Year, 1, 9999);
 
-            var changed = EditorGUI.EndChangeCheck();
-            EditorGUI.showMixedValue = false;
+                var changed = EditorGUI.EndChangeCheck();
+                EditorGUI.showMixedValue = false;
 
-            if (changed) ValueEntry.SmartValue = Compose(year, month, day, hour, minute, second, millisecond);
-        }
+                if (changed) context.ValueEntry.SmartValue = Compose(year, month, day, hour, minute, second, millisecond);
 
-        /// <summary>Out-of-range parts are clamped, so day 31 in a 30-day month becomes day 30.</summary>
-        private static SerMoment Compose(int year, int month, int day, int hour, int minute, int second, int millisecond) {
-            year  = Mathf.Clamp(year, 1, 9999);
-            month = Mathf.Clamp(month, 1, 12);
+                // Clamp the day when the selected month has fewer days.
+                static SerMoment Compose(int year, int month, int day, int hour, int minute, int second, int millisecond) {
+                    year  = Mathf.Clamp(year, 1, 9999);
+                    month = Mathf.Clamp(month, 1, 12);
 
-            return new SerMoment(new DateTime(
-                year,
-                month,
-                Mathf.Clamp(day, 1, DateTime.DaysInMonth(year, month)),
-                Mathf.Clamp(hour, 0, 23),
-                Mathf.Clamp(minute, 0, 59),
-                Mathf.Clamp(second, 0, 59),
-                Mathf.Clamp(millisecond, 0, 999),
-                DateTimeKind.Utc));
-        }
-
-        private static bool IsValid(SerMoment moment) {
-            return moment >= SerMoment.MinValue && moment <= SerMoment.MaxValue;
-        }
-
-        private bool HasMixedValues() {
-            var values = ValueEntry.Values;
-            for (var i = 1; i < values.Count; i++) {
-                if (values[i] != values[0]) return true;
+                    return new SerMoment(new DateTime(
+                        year,
+                        month,
+                        Mathf.Clamp(day, 1, DateTime.DaysInMonth(year, month)),
+                        Mathf.Clamp(hour, 0, 23),
+                        Mathf.Clamp(minute, 0, 59),
+                        Mathf.Clamp(second, 0, 59),
+                        Mathf.Clamp(millisecond, 0, 999),
+                        DateTimeKind.Utc));
+                }
             }
 
-            return false;
+            static bool IsValid(SerMoment moment) {
+                return moment >= SerMoment.MinValue && moment <= SerMoment.MaxValue;
+            }
+
+            static bool HasMixedValues(SerMomentDrawer context) {
+                var values = context.ValueEntry.Values;
+                for (var i = 1; i < values.Count; i++) {
+                    if (values[i] != values[0]) return true;
+                }
+
+                return false;
+            }
         }
 
         void IDefinesGenericMenuItems.PopulateGenericMenu(InspectorProperty property, GenericMenu genericMenu) {
             // Odin's own Copy and Paste come first, and they move the value between fields.
             if (genericMenu.GetItemCount() > 0) genericMenu.AddSeparator(string.Empty);
 
-            genericMenu.AddItem(new GUIContent("Now"), false, () => SetValue(SerMoment.Now));
-            genericMenu.AddItem(new GUIContent("Reset"), false, () => SetValue(SerMoment.UnixEpoch));
-        }
+            genericMenu.AddItem(new GUIContent("Now"), false, () => SetValue(this, SerMoment.Now));
+            genericMenu.AddItem(new GUIContent("Reset"), false, () => SetValue(this, SerMoment.UnixEpoch));
 
-        private void SetValue(SerMoment moment) {
-            Property.Tree.DelayActionUntilRepaint(() => {
-                for (var i = 0; i < ValueEntry.ValueCount; i++) ValueEntry.Values[i] = moment;
-            });
+            static void SetValue(SerMomentDrawer context, SerMoment moment) {
+                context.Property.Tree.DelayActionUntilRepaint(() => {
+                    for (var i = 0; i < context.ValueEntry.ValueCount; i++) context.ValueEntry.Values[i] = moment;
+                });
+            }
         }
     }
 }
