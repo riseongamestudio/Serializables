@@ -53,7 +53,7 @@ mục Lưu JSON của từng thành phần.
     }
   ],
   "dependencies": {
-    "com.riseon.serializables": "1.0.6"
+    "com.riseon.serializables": "2.0.0"
   }
 }
 ```

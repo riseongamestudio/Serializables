@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.serializables",
-  "version": "1.0.6",
+  "version": "2.0.0",
   "displayName": "RiseOn Serializables",
   "description": "Serializable wrappers with Odin drawers: EnumMap, SerObject (interface references to Unity objects), SerRef (managed references with type picker) and SerMoment (timestamps)",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Serializables/blob/v1.0.6/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Serializables/blob/v2.0.0/README.md",
   "author": {
     "name": "RiseOn"
   },
