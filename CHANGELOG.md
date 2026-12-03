@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì Ads dùng `nameof` cho field nội bộ của EnumMap từ assembly
+  `RiseOn.Ads.Editor`; quyền friend giữ nguyên public API và dữ liệu serialize.
+
 ## [2.0.0] - 2026-12-03
 
 ### Sửa

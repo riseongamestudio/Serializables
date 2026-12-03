@@ -1,3 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("RiseOn.Serializables.Editor")]
+[assembly: InternalsVisibleTo("RiseOn.Ads.Editor")]
