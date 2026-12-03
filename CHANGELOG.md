@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-03
+
 ### Sửa
 
 - Người bảo trì dùng tên hằng cục bộ `Styles` đúng quy ước PascalCase trong
