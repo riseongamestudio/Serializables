@@ -248,9 +248,9 @@ namespace RiseOn.Serializables {
                 return true;
             }
 
-            const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces;
+            const DateTimeStyles Styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces;
             var formats = text.IndexOf('/') >= 0 ? dayFirstFormats : isoFormats;
-            if (!DateTimeOffset.TryParseExact(text, formats, CultureInfo.InvariantCulture, styles, out var dateTimeOffset)) {
+            if (!DateTimeOffset.TryParseExact(text, formats, CultureInfo.InvariantCulture, Styles, out var dateTimeOffset)) {
                 return false;
             }
 

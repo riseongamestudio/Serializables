@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì dùng tên hằng cục bộ `Styles` đúng quy ước PascalCase trong
+  `SerMoment.TryParse`; người dùng giữ nguyên API, dữ liệu serialize và cách parse.
+
 ## [2.0.1] - 2026-12-03
 
 ### Sửa
