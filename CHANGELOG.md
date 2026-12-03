@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-03
+
 ### Sửa
 
 - Người bảo trì Ads dùng `nameof` cho field nội bộ của EnumMap từ assembly
