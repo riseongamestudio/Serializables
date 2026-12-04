@@ -9,8 +9,8 @@ using Sirenix.Utilities;
 
 namespace RiseOn.Serializables.Editor {
     internal static class ReferenceTypeFilter {
-        internal static ReferenceTypePolicyAttribute FindPolicy(InspectorProperty property, IEnumerable<Attribute> attributes) {
-            var declared = property.Info.TypeOfValue;
+        internal static ReferenceTypePolicyAttribute FindPolicy(InspectorProperty property, IEnumerable<Attribute> attributes, Type contract = null) {
+            var declared = contract ?? property.Info.TypeOfValue;
             for (var current = property; current != null; current = current.Parent) {
                 var source = current == property ? attributes : current.Info.Attributes;
                 foreach (var policy in source.OfType<ReferenceTypePolicyAttribute>()) {
@@ -63,10 +63,14 @@ namespace RiseOn.Serializables.Editor {
             return null;
         }
 
+        internal static bool Allows(Type type, Type contract, ReferenceTypePolicyAttribute policy) {
+            return type != null && contract.IsAssignableFrom(type) && (policy == null || policy.Allows(type));
+        }
+
         private static bool Accepts(Type type, Type declared, ReferenceTypeFilterAttribute rule) {
             return type != null && type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters
                    && !typeof(UnityEngine.Object).IsAssignableFrom(type) && type.IsDefined(typeof(SerializableAttribute), false)
-                   && declared.IsAssignableFrom(type) && rule.policy.Allows(type)
+                   && Allows(type, declared, rule.policy)
                    && rule.generics?.GetDisabledReason(type) == null;
         }
     }

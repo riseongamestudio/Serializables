@@ -28,3 +28,19 @@ số và bridge mở cửa sổ `ChoiceSearchWindow` thật. Harness batchmode c
 cho Odin và kích hoạt selector trong active chain, rồi gọi callback của chính
 cửa sổ; đây chưa phải thao tác chuột hay nghiệm thu layout Inspector. Người
 nghiệm thu vẫn cần thử gesture và layout trong Inspector tương tác.
+
+
+Người bảo trì kiểm SerType bằng EditMode/PlayMode, compile Android/iOS và build
+Android IL2CPP High stripping trên project rút gọn chép từ sandbox có Odin:
+
+```text
+python tools/test_sertype.py --workdir D:/Temp/SerTypeCheck --sandbox D:/Unity/Projects/PackageSandbox --utils D:/Unity/Projects/Utils/Core --unity "C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe" --build
+```
+
+Runner yêu cầu output mới, giữ XML test/log/receipt và APK ngoài repo. Reviewer
+đối chiếu `Library/SerType/link.xml`, DLL trong ManagedStripped và mã C++ IL2CPP:
+`OnlyViaSerType`, `OnlyViaPackageAsset`, `OnlyViaPrefabOverride`,
+`OnlyViaSceneOverride`, `OnlyViaLayeredOverride` và `OnlyViaListOverride` phải còn
+cùng constructor/`Proof()`; `NotReferenced` phải bị strip. Bốn kiểu override chỉ
+có định danh resolve được trong prefab variant, variant nhiều tầng/list hoặc scene instance.
+Không suy từ build thành công sang runtime trên thiết bị hay layout Inspector.

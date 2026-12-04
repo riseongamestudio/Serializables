@@ -1,0 +1,1 @@
+﻿namespace RiseOn.Serializables.Tests { internal interface IScriptContract { } }

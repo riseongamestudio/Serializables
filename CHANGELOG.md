@@ -6,6 +6,32 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Thêm
+
+- `SerType` và `SerType<T>` lưu định danh kiểu chính xác, cache cả kết quả missing,
+  giữ nguyên dữ liệu khi refactor và hỗ trợ generic, equality cùng chuyển sang SerType.
+- Inspector có ô value gọn, picker theo namespace, tooltip riêng, ping/mở script,
+  drop object hoặc `.cs`, `[Required]`, multi-edit và Undo. Kiểu Editor có cảnh báo
+  khi bản build không thể resolve; policy lọc kiểu dùng chung với SerRef.
+- `[SerTypeMigrateFrom]` cung cấp migration chủ động từ tên cũ, chọn đích khi có
+  nhiều khai báo phù hợp và giữ các target không khớp trong multi-edit.
+- Build IL2CPP giữ kiểu chỉ được tham chiếu qua SerType trong asset YAML thuộc
+  Assets/Packages bằng linker processor. Asset binary và kiểu chỉ gán bằng code
+  cần dev tự bảo toàn theo hướng dẫn SerType.
+
+### Sửa
+
+- Bảo toàn kiểu SerType được đổi trên prefab variant, nested prefab và scene
+  instance, gồm giá trị kế thừa qua nhiều tầng và phần tử list.
+
+### Nâng cấp
+
+- Thay đổi bổ sung dùng minor **2.2.0**; không đổi field key hay GUID hiện có.
+  Phát hành Utils **4.1.0** có tooltip dòng trước, rồi cập nhật version
+  và documentationUrl của Serializables cùng lúc phát hành. Dependency tối thiểu
+  Utils là 4.1.0; khi phát triển dùng cả hai source package local.
+
+
 ## [2.1.0] - 2026-12-04
 
 ### Thêm

@@ -2,7 +2,7 @@
 
 Các kiểu bọc để Unity lưu được những thứ nó vốn không lưu được, kèm drawer Odin
 cho Inspector: map theo enum, tham chiếu object qua interface, managed reference
-có ô chọn type, mốc thời gian.
+có ô chọn type, định danh kiểu và mốc thời gian.
 
 Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 
@@ -22,7 +22,7 @@ Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer của mọi kiểu trong pack |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 4.0.2 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 4.1.0 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
 | `com.unity.nuget.newtonsoft-json` | Tùy chọn | Có thì bật converter JSON cho `SerRef`, `SerMoment`, `EnumMap` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
@@ -76,11 +76,14 @@ https://github.com/riseongamestudio/Serializables.git
 | `EnumMap<TKey, TValue>` | Mỗi giá trị của enum một ô: như `Dictionary` nhưng luôn đủ key, lưu được, và vẫn đúng khi enum đổi |
 | `SerObject<T>`, `ListSerObject<T>` | Tham chiếu tới `UnityEngine.Object` qua interface `T`, asset hay object trong scene |
 | `SerRef<T>`, `ListSerRef<T>` | `[SerializeReference]` với ô chọn type riêng cho từng phần tử |
+| `SerType`, `SerType<T>` | Định danh `System.Type`, giữ nguyên dữ liệu khi đổi tên hoặc thiếu assembly |
 | `SerMoment` | Thời điểm lưu bằng mili giây Unix, dùng như `DateTime` ở UTC+0 |
 
 Attribute Odin gắn trên field kiểu bọc (`[InlineEditor]`, `[Required]`,
 `[PreviewField]`) có tác dụng lên giá trị bên trong, nhờ `ForwardAttributesTo` của
 `com.riseon.utils`.
+
+Dev lưu kiểu bằng `SerType` hoặc `SerType<T>`; xem [chọn kiểu, migration và IL2CPP](Runtime/SerType/README.md).
 
 Dev giới hạn type cho field managed reference bằng `[AllowedReferenceTypes]`; xem
 [cách khai policy và mở rộng cho cây](Runtime/SerRef/README.md#giới-hạn-type-trong-inspector).
@@ -99,6 +102,7 @@ public class Example : MonoBehaviour {
     [SerializeField] private EnumMap<Sfx, AudioClip> clips;   // đủ ô Click, Win, Lose
     [SerializeField] private SerObject<IDamageable> target;   // kéo vào object nào cài IDamageable
     [SerializeField] private ListSerRef<IReward> rewards;     // mỗi phần tử chọn một lớp cài IReward
+    [SerializeField] private SerType<IDamageable> damageableType; // chọn kiểu cài IDamageable
     [SerializeField] private SerMoment createdAt;             // lưu dạng mili giây Unix
 
     private void Start() {
@@ -117,6 +121,7 @@ public class Example : MonoBehaviour {
 | `EnumMap` | Map theo enum | [Runtime/EnumMap](Runtime/EnumMap/README.md) |
 | `SerObject`, `ListSerObject` | Tham chiếu object qua interface | [Runtime/SerObject](Runtime/SerObject/README.md) |
 | `SerRef`, `ListSerRef` | Managed reference có ô chọn type | [Runtime/SerRef](Runtime/SerRef/README.md) |
+| `SerType`, `SerType<T>` | Chọn kiểu, migrate chủ động và bảo toàn kiểu trong IL2CPP | [Runtime/SerType](Runtime/SerType/README.md) |
 | `SerMoment` | Thời điểm, dùng như `DateTime` | [Runtime/SerMoment](Runtime/SerMoment/README.md) |
 
 Drawer cho Inspector nằm trong `Editor/`, cùng tên thư mục với thành phần.
