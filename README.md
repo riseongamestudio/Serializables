@@ -22,7 +22,7 @@ Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer của mọi kiểu trong pack |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 3.0.0 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 4.0.2 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
 | `com.unity.nuget.newtonsoft-json` | Tùy chọn | Có thì bật converter JSON cho `SerRef`, `SerMoment`, `EnumMap` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
@@ -53,7 +53,7 @@ mục Lưu JSON của từng thành phần.
     }
   ],
   "dependencies": {
-    "com.riseon.serializables": "2.0.2"
+    "com.riseon.serializables": "2.1.0"
   }
 }
 ```
@@ -81,6 +81,9 @@ https://github.com/riseongamestudio/Serializables.git
 Attribute Odin gắn trên field kiểu bọc (`[InlineEditor]`, `[Required]`,
 `[PreviewField]`) có tác dụng lên giá trị bên trong, nhờ `ForwardAttributesTo` của
 `com.riseon.utils`.
+
+Dev giới hạn type cho field managed reference bằng `[AllowedReferenceTypes]`; xem
+[cách khai policy và mở rộng cho cây](Runtime/SerRef/README.md#giới-hạn-type-trong-inspector).
 
 ## Hướng dẫn nhanh
 

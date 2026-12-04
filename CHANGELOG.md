@@ -6,6 +6,36 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-04
+
+### Thêm
+
+- Dev dùng `[AllowedReferenceTypes]` để giới hạn picker managed reference trực tiếp,
+  `SerRef<T>` và từng item `ListSerRef<T>` theo concrete type hoặc marker/interface.
+  Policy theo ancestor của property, hỗ trợ nhiều tầng và policy riêng cho từng field.
+- Tác giả pack cây kế thừa `ReferenceTypePolicyAttribute` để khai contract và phép
+  kiểm type; phần Editor nối vào TypeFilter của Odin và giữ ràng buộc serialize,
+  declared type cùng filter có sẵn. Implementation Editor là internal.
+- Người sửa Inspector thấy lỗi tại path của giá trị cũ sai policy; dữ liệu vẫn được
+  giữ. Field có policy dùng menu **Clear Reference** để xóa chủ động và ẩn các
+  đường thay type không lọc; trình dựng generic không chạy trên field có policy.
+
+### Sửa
+
+- Dev chọn được concrete type chỉ có constructor nhận tham số qua policy picker
+  trực tiếp và wrapper; provider không tự bắt buộc constructor rỗng. Dev có thể
+  giữ cấu hình tạo instance bằng `PolymorphicDrawerSettings` của field.
+- Người dùng chọn type trên field có policy qua `ChoiceSearchWindow` của Utils;
+  bridge giữ tập type đã lọc, Undo/Redo và dữ liệu cũ khi chỉ mở cửa sổ.
+
+### Nâng cấp
+
+- Người nâng project cài Utils **4.0.2** trở lên theo dependency mới. Dev giữ nguyên
+  field key, GUID, dữ liệu và các caller hiện có của Serializables; chỉ gắn policy
+  cho field cần giới hạn và kiểm dữ liệu cũ được Inspector báo lỗi.
+- Người phát hành dùng minor **2.1.0** cho API bổ sung; version và documentationUrl
+  của manifest giữ ở bản đã phát hành tới bước release.
+
 ## [2.0.2] - 2026-12-03
 
 ### Sửa

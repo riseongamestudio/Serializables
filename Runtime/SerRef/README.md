@@ -26,6 +26,54 @@ Với `[SerializeReference] List<T>`, Odin coi cả list là một reference và
 chọn type của từng phần tử. `ListSerRef<T>` giữ list là field thường, mỗi phần tử
 là một `SerRef<T>` có ô chọn type riêng.
 
+## Giới hạn type trong Inspector
+
+Dev gắn policy một lần lên field trực tiếp, `SerRef<T>` hoặc `ListSerRef<T>`:
+
+```csharp
+public interface IReward { }
+public interface IShopReward { }
+[Serializable] public class CoinReward : IReward, IShopReward { }
+[Serializable] public class ItemReward : IReward { }
+
+[SerializeReference, AllowedReferenceTypes(typeof(IReward), typeof(IShopReward))]
+private IReward reward;
+
+[SerializeField, AllowedReferenceTypes(typeof(IReward), typeof(CoinReward), typeof(ItemReward))]
+private ListSerRef<IReward> rewards;
+```
+
+Dev truyền contract ở tham số đầu và các type hoặc marker interface được phép ở các
+tham số sau. Cửa sổ `ChoiceSearchWindow` chỉ liệt kê lớp cụ thể có `[Serializable]`, đóng generic,
+gán được vào declared type và thuộc ít nhất một type/marker được phép. Dev dùng
+menu chuột phải **Clear Reference** để gán `null`. Field có policy ẩn đường
+**Change Type** và **Replace Type** không nhận policy; dev chọn lớp bằng picker
+của field. `[AllowGenerics]` chỉ bổ sung điều kiện cho các type đóng được Odin
+liệt kê; field có policy không mở trình dựng generic.
+
+Dev khai contract bao phủ các managed-reference con khi cần áp cùng policy qua
+nhiều tầng. Mỗi node lấy policy gần nhất có contract nhận declared type của node;
+field dùng contract khác vẫn giữ picker riêng. Policy tại field khác hoặc
+PropertyTree khác không ảnh hưởng nhau. Dev có thể gắn policy gần hơn để giới hạn
+riêng một nhánh.
+
+Tác giả pack cây kế thừa `ReferenceTypePolicyAttribute`, truyền contract vào base
+constructor và cài `Allows(Type)` bằng phép kiểm type thuần, không sửa dữ liệu.
+Inspector tự nối policy tới các managed-reference con của cùng contract, kể cả
+qua wrapper. Tác giả pack cây tự kiểm dữ liệu trong asset/component được tham
+chiếu nếu chúng nằm ngoài cây property của Inspector hiện tại.
+
+Người sửa dữ liệu cũ xem lỗi có property path và type tại node không hợp lệ;
+Inspector giữ nguyên instance và các field để người dùng sửa chủ động. Dev giữ
+`TypeFilter` hiện có trên managed-reference field nếu cần giao thêm với policy;
+getter của filter vẫn chạy trong context field đó. Dev vẫn chọn được lớp chỉ có
+constructor nhận tham số; mặc định picker tạo instance chưa khởi tạo như TypeFilter
+của Odin. Dev dùng `PolymorphicDrawerSettings` để chọn `PreferUninitialized`,
+`ConstructIdeal`, loại type thiếu constructor rỗng bằng `Exclude`, hoặc khai
+`CreateInstanceFunction` để tự tạo instance của đúng type đã chọn. Policy là công cụ chọn type
+trong Editor; code runtime và dữ liệu nạp ngoài Inspector vẫn cần validation của
+ứng dụng.
+
 ## Luật của `[SerializeReference]`
 
 - **Lớp cụ thể phải có `[Serializable]`.** Attribute này không kế thừa, phải gắn
