@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-05
+
 ### Thêm
 
 - Dev dùng `SerNullable<T>` để serialize override tùy chọn cho struct, reference
@@ -29,8 +31,7 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ### Nâng cấp
 
-- Người phát hành dùng minor **2.3.0** cho API bổ sung. Manifest và URL tài liệu
-  giữ ở bản đã phát hành tới bước release; field key và GUID hiện có giữ nguyên.
+- Dev nâng lên 2.3.0 để dùng API bổ sung; field key và GUID hiện có giữ nguyên.
 
 ## [2.2.0] - 2026-12-04
 
