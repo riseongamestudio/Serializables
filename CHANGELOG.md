@@ -6,6 +6,32 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Thêm
+
+- Dev dùng `SerNullable<T>` để serialize override tùy chọn cho struct, reference
+  type và collection Unity hỗ trợ; API phân biệt trống với override null, hỗ trợ
+  fallback, equality và chuyển với nullable struct qua helper có ràng buộc kiểu.
+- Người sửa Inspector dùng checkbox, preview kế thừa cùng tooltip nguồn từ
+  `[InheritedValue]`; lần bật đầu sao chép nguồn, bật lại giữ override cũ. Drawer
+  hỗ trợ foldout, list, lồng tầng, HideLabel, multi-edit, Undo và prefab revert.
+  Play và scope chỉ đọc khóa cả checkbox; provider lỗi được báo tại field.
+
+### Sửa lỗi
+
+- Odin đọc/ghi giá trị ngữ nghĩa của mọi `SerNullable<T>` qua cùng một accessor;
+  menu string dùng Copy/Paste chuẩn của Odin. Copy string null bị khóa, menu
+  trên nhãn sao chép được cả override null. Repaint giữ nguyên null tường minh.
+- Người sửa Inspector Paste vào string override null nhận đúng giá trị ở runtime;
+  gồm chuỗi rỗng sau asset reload ở chọn đơn/multi-edit. Một Undo/Redo giữ đồng
+  bộ giá trị và trạng thái null của toàn bộ selection.
+- Người sửa Inspector tạo class/list/array từ override null bằng `Create`, gồm
+  lựa chọn nhiều object có cả null và giá trị; Undo khôi phục trạng thái null.
+
+### Nâng cấp
+
+- Người phát hành dùng minor **2.3.0** cho API bổ sung. Manifest và URL tài liệu
+  giữ ở bản đã phát hành tới bước release; field key và GUID hiện có giữ nguyên.
+
 ## [2.2.0] - 2026-12-04
 
 ### Thêm

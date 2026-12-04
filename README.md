@@ -2,7 +2,7 @@
 
 Các kiểu bọc để Unity lưu được những thứ nó vốn không lưu được, kèm drawer Odin
 cho Inspector: map theo enum, tham chiếu object qua interface, managed reference
-có ô chọn type, định danh kiểu và mốc thời gian.
+có ô chọn type, định danh kiểu, mốc thời gian và cấu hình tùy chọn có kế thừa.
 
 Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 
@@ -78,6 +78,7 @@ https://github.com/riseongamestudio/Serializables.git
 | `SerRef<T>`, `ListSerRef<T>` | `[SerializeReference]` với ô chọn type riêng cho từng phần tử |
 | `SerType`, `SerType<T>` | Định danh `System.Type`, giữ nguyên dữ liệu khi đổi tên hoặc thiếu assembly |
 | `SerMoment` | Thời điểm lưu bằng mili giây Unix, dùng như `DateTime` ở UTC+0 |
+| `SerNullable<T>` | Override tùy chọn; để trống để kế thừa, với preview nguồn trong Inspector |
 
 Attribute Odin gắn trên field kiểu bọc (`[InlineEditor]`, `[Required]`,
 `[PreviewField]`) có tác dụng lên giá trị bên trong, nhờ `ForwardAttributesTo` của
@@ -87,6 +88,9 @@ Dev lưu kiểu bằng `SerType` hoặc `SerType<T>`; xem [chọn kiểu, migrat
 
 Dev giới hạn type cho field managed reference bằng `[AllowedReferenceTypes]`; xem
 [cách khai policy và mở rộng cho cây](Runtime/SerRef/README.md#giới-hạn-type-trong-inspector).
+
+Dev khai cấu hình kế thừa bằng `SerNullable<T>` và `[InheritedValue]`; xem
+[API và thao tác Inspector](Runtime/SerNullable/README.md).
 
 ## Hướng dẫn nhanh
 
@@ -123,6 +127,7 @@ public class Example : MonoBehaviour {
 | `SerRef`, `ListSerRef` | Managed reference có ô chọn type | [Runtime/SerRef](Runtime/SerRef/README.md) |
 | `SerType`, `SerType<T>` | Chọn kiểu, migrate chủ động và bảo toàn kiểu trong IL2CPP | [Runtime/SerType](Runtime/SerType/README.md) |
 | `SerMoment` | Thời điểm, dùng như `DateTime` | [Runtime/SerMoment](Runtime/SerMoment/README.md) |
+| `SerNullable<T>` | Override tùy chọn có nguồn kế thừa | [Runtime/SerNullable](Runtime/SerNullable/README.md) |
 
 Drawer cho Inspector nằm trong `Editor/`, cùng tên thư mục với thành phần.
 

@@ -44,3 +44,26 @@ Runner yêu cầu output mới, giữ XML test/log/receipt và APK ngoài repo. 
 cùng constructor/`Proof()`; `NotReferenced` phải bị strip. Bốn kiểu override chỉ
 có định danh resolve được trong prefab variant, variant nhiều tầng/list hoặc scene instance.
 Không suy từ build thành công sang runtime trên thiết bị hay layout Inspector.
+
+Người bảo trì SerNullable chạy test, compile Android/iOS, gesture Inspector,
+ảnh batchmode và kiểm gate không Odin trên bản chép riêng:
+
+```text
+python -I tools/test_sernullable.py --workdir D:/Temp/sernullable/work/Check --sandbox D:/Unity/Projects/PackageSandbox --utils D:/Unity/Projects/Utils/Core --unity "C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe"
+```
+
+Reviewer đọc XML, `receipts.json`, `summary.json`, log và mở từng ảnh trong `shots`
+ở crop 1:1. Fixture đặt field thường cạnh override ở indent 0/1/2, label width
+khác nhau, panel khoảng 300 pixel vật lý và panel rộng, gồm mixed, scope chỉ đọc
+và Play. Ảnh lấy trực tiếp từ Odin PropertyTree và OdinEditor trong batchmode có
+đồ họa trên Windows desktop riêng, không chuyển desktop của người dùng. Host ở
+tọa độ âm, không gọi `ShowUtility` hoặc `Focus`. Runner dùng viewport 800 point
+và ghép các dải RenderTexture ở nguyên độ phân giải để giới hạn chiều cao cửa sổ
+Windows không làm mất nội dung; metadata ghi offset pixel của từng dải.
+Mọi gesture, ảnh EditMode và Play
+chạy chung một `NullableCapture.All`; tối đa ba lượt chụp cho cùng output.
+Người bảo trì có thể chạy `--checks-only` trước, rồi dùng cùng lệnh với
+`--resume --capture-only` để chụp sau khi test hình học và compile đã pass.
+Kiểm pixel cần đối chiếu cả metadata DPI/bounds kèm ảnh. Test gửi click
+vào IMGUI, gồm Alt+click mở/đóng foldout con; kết quả compile player không thay
+cho chạy trên thiết bị.
