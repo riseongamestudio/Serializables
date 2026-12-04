@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-04
+
 ### Thêm
 
 - `SerType` và `SerType<T>` lưu định danh kiểu chính xác, cache cả kết quả missing,
