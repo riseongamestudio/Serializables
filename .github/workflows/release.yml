@@ -7,9 +7,9 @@ on:
 
 jobs:
   release:
-    uses: riseongamestudio/upm/.github/workflows/pack-release.yml@b403a171a08137b804938f6272df4b8001dfdf5f
+    uses: riseongamestudio/upm/.github/workflows/pack-release.yml@68e756ddc45bf31118aeea29408daa7a688f2cad
     with:
-      tooling-sha: b403a171a08137b804938f6272df4b8001dfdf5f
+      tooling-sha: 68e756ddc45bf31118aeea29408daa7a688f2cad
     # The organization's UPM_INDEX_TOKEN, which lets it index the release at once.
     secrets: inherit
     permissions:
