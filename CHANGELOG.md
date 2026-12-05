@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-05
+
 ### Sửa
 
 - Người bảo trì drawer và linker dùng `nameof` để compiler kiểm tên member;
