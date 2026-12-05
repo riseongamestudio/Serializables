@@ -34,17 +34,17 @@ namespace RiseOn.Serializables.Tests {
             EditorSettings.serializationMode = mode;
         }
 
-        [TestCase("localName", false)]
-        [TestCase("namespaceName", false)]
-        [TestCase("assemblyName", false)]
-        [TestCase("localName", true)]
-        [TestCase("namespaceName", true)]
-        [TestCase("assemblyName", true)]
+        [TestCase(nameof(SerType.localName), false)]
+        [TestCase(nameof(SerType.namespaceName), false)]
+        [TestCase(nameof(SerType.assemblyName), false)]
+        [TestCase(nameof(SerType.localName), true)]
+        [TestCase(nameof(SerType.namespaceName), true)]
+        [TestCase(nameof(SerType.assemblyName), true)]
         public void SingleStringOverrideReachesLinkXml(string key, bool inScene) {
             var expected = new SerType(typeof(string));
-            var before = new SerType(key is "localName" ? "Gone" : expected.LocalName,
-                key is "namespaceName" ? "Gone" : expected.NamespaceName,
-                key is "assemblyName" ? "Gone" : expected.AssemblyName);
+            var before = new SerType(key is nameof(SerType.localName) ? "Gone" : expected.LocalName,
+                key is nameof(SerType.namespaceName) ? "Gone" : expected.NamespaceName,
+                key is nameof(SerType.assemblyName) ? "Gone" : expected.AssemblyName);
             var prefab = CreateBase(before);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             var host = instance.GetComponent<SerTypePrefabHost>();
@@ -55,7 +55,7 @@ namespace RiseOn.Serializables.Tests {
             else { PrefabUtility.SaveAsPrefabAsset(instance, path); Object.DestroyImmediate(instance); }
             var yaml = File.ReadAllText(path);
             Assert.That(yaml, Does.Contain("propertyPath: selected." + key));
-            foreach (var other in new[] { "localName", "namespaceName", "assemblyName" }.Where(other => other != key))
+            foreach (var other in new[] { nameof(SerType.localName), nameof(SerType.namespaceName), nameof(SerType.assemblyName) }.Where(other => other != key))
                 Assert.That(yaml, Does.Not.Contain("propertyPath: selected." + other));
             Assert.That(SerTypeLinker.Scan(yaml).Select(value => value.Type), Has.No.Member(typeof(string)));
             Assert.That(SerTypeLinker.ScanOverrides(yaml), Does.Contain(expected));

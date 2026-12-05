@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+from test_sernullable import run_hidden
 
 
 def main():
@@ -39,12 +40,17 @@ def main():
     env = dict(os.environ, SERTYPE_PROBE_OUTPUT=str(output), GRADLE_USER_HOME=str(output / 'GradleHome'))
 
     def run(name, flags, timeout=600):
-        command = [str(args.unity), '-batchmode', '-nographics', '-projectPath', str(project), '-logFile', str(output / (name + '.log'))] + flags
+        graphics = name == 'EditMode'
+        command = [str(args.unity), '-batchmode'] + ([] if graphics else ['-nographics']) + ['-projectPath', str(project), '-logFile', str(output / (name + '.log'))] + flags
         started = time.monotonic()
         receipt = {'command': command}
         try:
-            result = subprocess.run(command, timeout=timeout, env=env)
-            receipt.update(exit=result.returncode, seconds=round(time.monotonic() - started, 2))
+            if graphics:
+                code, desktop = run_hidden(command, env, timeout)
+                receipt['isolatedDesktop'] = desktop
+            else:
+                code = subprocess.run(command, timeout=timeout, env=env).returncode
+            receipt.update(exit=code, seconds=round(time.monotonic() - started, 2))
         except subprocess.TimeoutExpired:
             receipt.update(timeout=timeout)
         (output / (name + '-receipt.json')).write_text(json.dumps(receipt, indent=2), encoding='utf-8')

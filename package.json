@@ -9,7 +9,7 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.utils": "4.1.0"
+    "com.riseon.utils": "4.2.0"
   },
   "repository": {
     "type": "git",

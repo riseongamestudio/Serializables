@@ -129,10 +129,10 @@ public class NullableCapture : EditorWindow {
         window.trees = new[] { window.tree, mixed ? PropertyTree.Create(first, second) : PropertyTree.Create(first), mixed ? PropertyTree.Create(first, second) : PropertyTree.Create(first) };
         foreach (var item in window.trees) { item.UpdateTree(); Expand(item.RootProperty); }
         window.contentHeight = page is "scalars" ? 1600 : 2700;
-        const int height = 800;
-        window.minSize = new Vector2(width, height);
-        window.maxSize = new Vector2(width, height);
-        window.position = new Rect(-20000, -20000, width, height);
+        const int Height = 800;
+        window.minSize = new Vector2(width, Height);
+        window.maxSize = new Vector2(width, Height);
+        window.position = new Rect(-20000, -20000, width, Height);
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SERNULLABLE_DESKTOP"))) throw new InvalidOperationException("Capture requires the runner's isolated Windows desktop.");
         // Native IMGUI needs a window host; the process runs on an isolated desktop.
         var assembly = typeof(EditorWindow).Assembly;
@@ -147,9 +147,9 @@ public class NullableCapture : EditorWindow {
         typeof(EditorWindow).GetMethod("MakeParentsSettingsMatchMe", flags).Invoke(window, null);
         var mode = Enum.Parse(assembly.GetType("UnityEditor.ShowMode"), "Utility");
         containerType.GetMethod("Show", flags).Invoke(window.container, new[] { mode, (object)false, false, false });
-        window.position = new Rect(-20000, -20000, width, height);
+        window.position = new Rect(-20000, -20000, width, Height);
         var scale = EditorGUIUtility.pixelsPerPoint;
-        window.target = new RenderTexture(Mathf.RoundToInt(width * scale), Mathf.RoundToInt(height * scale), 0);
+        window.target = new RenderTexture(Mathf.RoundToInt(width * scale), Mathf.RoundToInt(Height * scale), 0);
         window.target.Create();
         for (var i = 0; i < 5; i++) {
             window.SendEvent(new Event { type = EventType.Layout });
@@ -220,9 +220,9 @@ public class NullableCapture : EditorWindow {
             var rect = property.LastDrawnValueRect;
             var point = new Vector2(rect.x + 40, rect.y + 9);
             Click(window, point);
-            Check(!property.Children["value"].State.Expanded && !first.options.HasValue, "Disabled inherited foldout closes without changing data", results);
+            Check(!property.Children[nameof(SerNullable<NullableOptions>.value)].State.Expanded && !first.options.HasValue, "Disabled inherited foldout closes without changing data", results);
             Click(window, point);
-            Check(property.Children["value"].State.Expanded && !first.options.HasValue, "Disabled inherited foldout reopens", results);
+            Check(property.Children[nameof(SerNullable<NullableOptions>.value)].State.Expanded && !first.options.HasValue, "Disabled inherited foldout reopens", results);
             var before = EditorJsonUtility.ToJson(first);
             var drawer = Array.Find(property.GetActiveDrawerChain().BakedDrawerArray, item => item.GetType().Name.StartsWith("SerNullableDrawer"));
             var preview = (PropertyTree)drawer.GetType().GetField("previewTree", flags).GetValue(drawer);
@@ -273,7 +273,7 @@ public class NullableCapture : EditorWindow {
             var resultPath = Path.Combine(Output, mixed ? "gestures-nulls-mixed.txt" : "gestures-nulls.txt");
             var results = new List<string>(File.ReadAllLines(resultPath));
             foreach (var item in window.trees) {
-                var text = item.GetPropertyAtPath("text").Children["value"];
+                var text = item.GetPropertyAtPath("text").Children[nameof(SerNullable<string>.value)];
                 text.Info.GetEditableAttributesList().Add(new TextAreaAttribute());
                 text.RefreshSetup();
             }

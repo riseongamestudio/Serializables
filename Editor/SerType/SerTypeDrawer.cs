@@ -43,8 +43,8 @@ namespace RiseOn.Serializables.Editor {
             if (migrations.Length > 0) {
                 if (HelpBoxUtils.Draw("Migration available:\n" + string.Join("\n", migrations.Select(item => item.FullName + " « " + item.Assembly.GetName().Name)),
                         MessageType.Info, new GUIContent("Migrate"), ValueEntry.IsEditable)) {
-                    if (migrations.Length is 1) Migrate(migrations[0]);
-                    else ChoiceSearchWindow.Open(GUILayoutUtility.GetLastRect(), "Migrate", SerTypeCatalog.Choices(migrations, false), Migrate);
+                    if (migrations.Length is 1) Migrate(this, migrations[0]);
+                    else ChoiceSearchWindow.Open(GUILayoutUtility.GetLastRect(), "Migrate", SerTypeCatalog.Choices(migrations, false), selected => Migrate(this, selected));
                 }
             }
             if (values.Any(item => Resolve(item) != null && !SerTypeCatalog.IsPlayerType(Resolve(item))))
@@ -70,7 +70,7 @@ namespace RiseOn.Serializables.Editor {
             GUI.Box(field, new GUIContent(text, SerTypeCatalog.Tooltip(value, type, type == null && value.Type != null)), ValueStyle);
             GUI.color = color;
             using (new EditorGUI.DisabledScope(!ValueEntry.IsEditable)) {
-                if (GUI.Button(pick, new GUIContent(string.Empty, "Select type"), GUI.skin.GetStyle("ObjectFieldButton"))) Pick(rect);
+                if (GUI.Button(pick, new GUIContent(string.Empty, "Select type"), GUI.skin.GetStyle("ObjectFieldButton"))) Pick(this, rect);
             }
             EditorGUI.showMixedValue = oldMixed;
 
@@ -97,17 +97,29 @@ namespace RiseOn.Serializables.Editor {
                     Assign(null);
                     evt.Use();
                 } else if (evt.type is EventType.KeyDown && GUIUtility.keyboardControl == control && evt.keyCode is KeyCode.Return or KeyCode.Space) {
-                    Pick(rect);
+                    Pick(this, rect);
                     evt.Use();
                 }
             }
             if (serialized != null) EditorGUI.EndProperty();
-        }
 
-        private void Pick(Rect rect) {
-            var choices = new[] { SearchChoice<Type>.None($"None ({(Contract == typeof(object) ? "Type" : Contract.GetNiceName())})") }
-                .Concat(SerTypeCatalog.Choices(SerTypeCatalog.Candidates(Contract, Policy), true));
-            ChoiceSearchWindow.Open(rect, "Select type", choices, Assign, selected: Resolve(ValueEntry.SmartValue));
+            static void Migrate(SerTypeDrawerBase<TValue> context, Type type) {
+                if (!context.ValueEntry.IsEditable) return;
+                context.Property.Tree.DelayActionUntilRepaint(() => {
+                    if (!context.ValueEntry.IsEditable) return;
+                    context.Property.RecordForUndo("Migrate type");
+                    for (var i = 0; i < context.ValueEntry.Values.Count; i++) {
+                        if (SerTypeCatalog.Migrations(context.Identity(context.ValueEntry.Values[i]), context.Contract, context.Policy).Contains(type)) context.ValueEntry.Values[i] = context.Create(type);
+                    }
+                });
+                InternalEditorUtility.RepaintAllViews();
+            }
+
+            static void Pick(SerTypeDrawerBase<TValue> context, Rect rect) {
+                var choices = new[] { SearchChoice<Type>.None($"None ({(context.Contract == typeof(object) ? "Type" : context.Contract.GetNiceName())})") }
+                    .Concat(SerTypeCatalog.Choices(SerTypeCatalog.Candidates(context.Contract, context.Policy), true));
+                ChoiceSearchWindow.Open(rect, "Select type", choices, context.Assign, selected: context.Resolve(context.ValueEntry.SmartValue));
+            }
         }
 
         private void Assign(Type type) {
@@ -118,18 +130,6 @@ namespace RiseOn.Serializables.Editor {
                 if (type != null && !ReferenceTypeFilter.Allows(type, Contract, Policy)) throw new InvalidOperationException("The selected type is no longer allowed by this field's policy.");
                 Property.RecordForUndo("Select type");
                 for (var i = 0; i < ValueEntry.Values.Count; i++) ValueEntry.Values[i] = Create(type);
-            });
-            InternalEditorUtility.RepaintAllViews();
-        }
-
-        private void Migrate(Type type) {
-            if (!ValueEntry.IsEditable) return;
-            Property.Tree.DelayActionUntilRepaint(() => {
-                if (!ValueEntry.IsEditable) return;
-                Property.RecordForUndo("Migrate type");
-                for (var i = 0; i < ValueEntry.Values.Count; i++) {
-                    if (SerTypeCatalog.Migrations(Identity(ValueEntry.Values[i]), Contract, Policy).Contains(type)) ValueEntry.Values[i] = Create(type);
-                }
             });
             InternalEditorUtility.RepaintAllViews();
         }

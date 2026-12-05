@@ -76,7 +76,7 @@ def main():
     parser.add_argument('--unity', type=Path, required=True)
     parser.add_argument('--resume', action='store_true', help='Reuse this isolated output and its imported Library')
     phase = parser.add_mutually_exclusive_group()
-    phase.add_argument('--checks-only', action='store_true', help='Run EditMode, player compile and missing-Odin checks without graphics')
+    phase.add_argument('--checks-only', action='store_true', help='Run EditMode, player compile and missing-Odin checks without Inspector captures')
     phase.add_argument('--capture-only', action='store_true', help='Capture all cases together after successful checks in this output')
     args = parser.parse_args()
     output = args.workdir.resolve()
@@ -135,7 +135,7 @@ def main():
 
     result = output / 'EditMode.xml'
     if not args.capture_only:
-        if not run('EditMode', ['-runTests', '-testPlatform', 'EditMode', '-testResults', str(result)]):
+        if not run('EditMode', ['-runTests', '-testPlatform', 'EditMode', '-testResults', str(result)], graphics=True):
             return 1
     elif not (output / 'checks-passed.json').exists():
         parser.error('Run --checks-only successfully before --capture-only')

@@ -22,7 +22,7 @@ namespace RiseOn.Serializables.Tests {
                 var wrapper = tree.GetPropertyAtPath("text");
                 tree.RecordUndoForChanges = true;
                 Undo.IncrementCurrentGroup();
-                var property = wrapper.Children["Value"];
+                var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy("pasted", CopyModes.DeepCopy);
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
@@ -57,7 +57,7 @@ namespace RiseOn.Serializables.Tests {
                 var wrapper = tree.GetPropertyAtPath("text");
                 tree.RecordUndoForChanges = true;
                 Undo.IncrementCurrentGroup();
-                var property = wrapper.Children["Value"];
+                var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy(pasted, CopyModes.DeepCopy);
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
@@ -102,7 +102,7 @@ namespace RiseOn.Serializables.Tests {
                 using var destinationTree = PropertyTree.Create(destination);
                 sourceTree.UpdateTree();
                 destinationTree.UpdateTree();
-                var property = sourceTree.GetPropertyAtPath("text").Children["Value"];
+                var property = sourceTree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy("unrelated old clipboard", CopyModes.DeepCopy);
                 Flush(property, () => {
                     var copy = GetCommand(property, "Copy");
@@ -115,7 +115,7 @@ namespace RiseOn.Serializables.Tests {
                     }
                 });
                 if (copied == null) return;
-                var targetProperty = destinationTree.GetPropertyAtPath("text").Children["Value"];
+                var targetProperty = destinationTree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.Value)];
                 Flush(targetProperty, () => GetCommand(targetProperty, "Paste")());
                 Assert.That(destination.text.Value, Is.EqualTo(copied));
                 SaveReload(ref destination);
@@ -177,7 +177,7 @@ namespace RiseOn.Serializables.Tests {
                 using var tree = PropertyTree.Create(multiple ? new[] { first, second } : new[] { first });
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
-                var property = tree.GetPropertyAtPath("text").Children["value"];
+                var property = tree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.value)];
                 Assert.That(property.ValueEntry.WeakValues[0], Is.EqualTo(before), "Odin reads the runtime value, not reconstructed storage");
                 Undo.IncrementCurrentGroup();
                 Flush(property, () => tree.DelayActionUntilRepaint(() => {
@@ -222,13 +222,13 @@ namespace RiseOn.Serializables.Tests {
                 using var tree = PropertyTree.Create(target);
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
-                var property = tree.GetPropertyAtPath(name).Children["value"];
+                var property = tree.GetPropertyAtPath(name).Children[nameof(SerNullable<int>.value)];
                 Assert.That(property.ValueEntry.WeakValues[0], Is.Null);
                 object replacement = name is "list" ? new System.Collections.Generic.List<int> { 37 }
                     : name is "array" ? new[] { 37 } : new NullableConfiguration { count = 37 };
                 Undo.IncrementCurrentGroup();
                 Flush(property, () => property.ValueEntry.WeakValues[0] = replacement);
-                using (var serialized = new SerializedObject(target)) Assert.That(serialized.FindProperty(name).FindPropertyRelative("isNull").boolValue, Is.False);
+                using (var serialized = new SerializedObject(target)) Assert.That(serialized.FindProperty(name).FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.False);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 tree.UpdateTree();
@@ -257,21 +257,21 @@ namespace RiseOn.Serializables.Tests {
                 using var serialized = new SerializedObject(target);
                 var property = serialized.FindProperty(name);
                 SerNullableEditor.SetOverride(property, true, new object[] { null });
-                Assert.That(property.FindPropertyRelative("isNull").boolValue, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.True);
                 Undo.FlushUndoRecordObjects();
                 var type = name is "list" ? typeof(System.Collections.Generic.List<int>) : name is "array" ? typeof(int[]) : typeof(NullableConfiguration);
                 SerNullableEditor.CreateValue(property, type);
-                Assert.That(property.FindPropertyRelative("isNull").boolValue, Is.False);
-                Assert.That(property.FindPropertyRelative("initialized").boolValue, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.False);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.initialized)).boolValue, Is.True);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 serialized.Update();
-                Assert.That(property.FindPropertyRelative("isNull").boolValue, Is.True);
-                Assert.That(property.FindPropertyRelative("hasValue").boolValue, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.hasValue)).boolValue, Is.True);
                 Undo.PerformRedo();
                 serialized.Update();
-                Assert.That(property.FindPropertyRelative("isNull").boolValue, Is.False);
-                var value = property.FindPropertyRelative("value");
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.False);
+                var value = property.FindPropertyRelative(nameof(SerNullable<int>.value));
                 if (value.isArray) {
                     value.arraySize = 1;
                     value.GetArrayElementAtIndex(0).intValue = 37;
@@ -319,7 +319,7 @@ namespace RiseOn.Serializables.Tests {
                 using var tree = PropertyTree.Create(first, second);
                 tree.UpdateTree();
                 var wrapper = tree.GetPropertyAtPath("text");
-                var property = wrapper.Children["value"];
+                var property = wrapper.Children[nameof(SerNullable<int>.value)];
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
                     property.ValueEntry.WeakValues[1] = "changed";
@@ -345,7 +345,7 @@ namespace RiseOn.Serializables.Tests {
                 using var tree = PropertyTree.Create(target);
                 tree.UpdateTree();
                 var wrapper = tree.GetPropertyAtPath("text");
-                var property = wrapper.Children["Value"];
+                var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy(string.Empty, CopyModes.DeepCopy);
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
@@ -378,7 +378,7 @@ namespace RiseOn.Serializables.Tests {
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
                 var wrapper = tree.GetPropertyAtPath("text");
-                var property = wrapper.Children["Value"];
+                var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy(pasted, CopyModes.DeepCopy);
                 Undo.IncrementCurrentGroup();
                 Flush(property, () => Paste(property));
@@ -387,7 +387,7 @@ namespace RiseOn.Serializables.Tests {
                 Assert.That(host.text.Value, Is.EqualTo(pasted));
                 using var serialized = new SerializedObject(host);
                 var stored = serialized.FindProperty("text");
-                Assert.That(stored.FindPropertyRelative("isNull").prefabOverride, Is.True);
+                Assert.That(stored.FindPropertyRelative(nameof(SerNullable<int>.isNull)).prefabOverride, Is.True);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 Assert.That(host.text.Value, Is.Null);

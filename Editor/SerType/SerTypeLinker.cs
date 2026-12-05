@@ -60,7 +60,7 @@ namespace RiseOn.Serializables.Editor {
             var fields = new Dictionary<string, string>(StringComparer.Ordinal);
             var indent = -1;
             for (var i = 0; i < lines.Length; i++) {
-                var match = Regex.Match(lines[i], @"^(?<prefix> *(?:- )?)(?<key>localName|namespaceName|assemblyName):(?: |$)(?<value>.*)$");
+                var match = Regex.Match(lines[i], $@"^(?<prefix> *(?:- )?)(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)}):(?: |$)(?<value>.*)$");
                 var currentIndent = match.Success ? match.Groups["prefix"].Length : lines[i].TakeWhile(character => character is ' ').Count();
                 if (match.Success) {
                     var key = match.Groups["key"].Value;
@@ -72,7 +72,7 @@ namespace RiseOn.Serializables.Editor {
                     }
                     fields[key] = Scalar(scalar);
                     if (fields.Count is 3) {
-                        yield return new SerType(fields["localName"], fields["namespaceName"], fields["assemblyName"]);
+                        yield return new SerType(fields[nameof(SerType.localName)], fields[nameof(SerType.namespaceName)], fields[nameof(SerType.assemblyName)]);
                         fields.Clear();
                     }
                 } else if (!string.IsNullOrWhiteSpace(lines[i]) && currentIndent <= indent) fields.Clear();
@@ -100,18 +100,18 @@ namespace RiseOn.Serializables.Editor {
                         using var serialized = new SerializedObject(component);
                         foreach (var field in target.GroupBy(change => change.Path)) {
                             var parent = serialized.FindProperty(field.Key);
-                            var local = parent?.FindPropertyRelative("localName");
-                            var space = parent?.FindPropertyRelative("namespaceName");
-                            var assembly = parent?.FindPropertyRelative("assemblyName");
+                            var local = parent?.FindPropertyRelative(nameof(SerType.localName));
+                            var space = parent?.FindPropertyRelative(nameof(SerType.namespaceName));
+                            var assembly = parent?.FindPropertyRelative(nameof(SerType.assemblyName));
                             var values = new Dictionary<string, string>(StringComparer.Ordinal);
                             if (local?.propertyType is SerializedPropertyType.String && space?.propertyType is SerializedPropertyType.String && assembly?.propertyType is SerializedPropertyType.String) {
-                                values["localName"] = local.stringValue;
-                                values["namespaceName"] = space.stringValue;
-                                values["assemblyName"] = assembly.stringValue;
+                                values[nameof(SerType.localName)] = local.stringValue;
+                                values[nameof(SerType.namespaceName)] = space.stringValue;
+                                values[nameof(SerType.assemblyName)] = assembly.stringValue;
                             }
                             foreach (var change in field) values[change.Key] = change.Value;
                             // New list elements have no inherited property and must supply all three strings.
-                            if (values.Count is 3) yield return new SerType(values["localName"], values["namespaceName"], values["assemblyName"]);
+                            if (values.Count is 3) yield return new SerType(values[nameof(SerType.localName)], values[nameof(SerType.namespaceName)], values[nameof(SerType.assemblyName)]);
                         }
                     }
                 }
@@ -122,7 +122,7 @@ namespace RiseOn.Serializables.Editor {
                 for (var i = 0; i + 2 < lines.Length; i++) {
                     var target = Regex.Match(lines[i], @"^    - target: \{fileID: (?<id>-?\d+), guid: (?<guid>[a-f0-9]+), type: \d+\}$");
                     if (!target.Success || !lines[i + 1].StartsWith("      propertyPath: ", StringComparison.Ordinal) || !lines[i + 2].StartsWith("      value:", StringComparison.Ordinal)) continue;
-                    var path = Regex.Match(Scalar(lines[i + 1][20..]), @"^(?<path>.+)\.(?<key>localName|namespaceName|assemblyName)$");
+                    var path = Regex.Match(Scalar(lines[i + 1][20..]), $@"^(?<path>.+)\.(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)})$");
                     if (!path.Success) continue;
                     var value = lines[i + 2][12..];
                     i += 2;

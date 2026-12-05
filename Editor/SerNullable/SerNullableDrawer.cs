@@ -28,7 +28,7 @@ namespace RiseOn.Serializables.Editor {
             previews = new Preview[ValueEntry.ValueCount];
             for (var i = 0; i < previews.Length; i++) previews[i] = new Preview();
             previewTree = PropertyTree.Create(previews);
-            valueProperty = Property.Children["value"];
+            valueProperty = Property.Children[nameof(SerNullable<T>.value)];
             previewTree.GetRootProperty(0).Info.GetEditableAttributesList().AddRange(valueProperty.Attributes);
             previewTree.GetRootProperty(0).RefreshSetup();
         }
@@ -40,7 +40,7 @@ namespace RiseOn.Serializables.Editor {
             }
             var serialized = Property.Tree.UnitySerializedObject;
             var property = serialized?.FindProperty(Property.UnityPropertyPath);
-            var state = property?.FindPropertyRelative("hasValue");
+            var state = property?.FindPropertyRelative(nameof(SerNullable<T>.hasValue));
             var active = state?.boolValue ?? ValueEntry.SmartValue.HasValue;
             var mixed = state?.hasMultipleDifferentValues ?? false;
             var canEdit = property != null && GUI.enabled && ValueEntry.IsEditable && Property.State.Enabled && !Application.isPlaying;

@@ -21,8 +21,8 @@ namespace RiseOn.Serializables.Tests {
                 using var serialized = new SerializedObject(host);
                 var property = serialized.FindProperty("gain");
                 SerNullableEditor.SetOverride(property, true, new object[] { 0.65f });
-                Assert.That(property.FindPropertyRelative("hasValue").prefabOverride, Is.True);
-                Assert.That(property.FindPropertyRelative("value").prefabOverride, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.hasValue)).prefabOverride, Is.True);
+                Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.value)).prefabOverride, Is.True);
                 PrefabUtility.RevertPropertyOverride(property, InteractionMode.AutomatedAction);
                 Assert.That(host.gain.HasValue, Is.False);
                 Assert.That(host.gain.initialized, Is.False);

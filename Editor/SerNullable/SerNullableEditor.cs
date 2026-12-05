@@ -28,12 +28,12 @@ namespace RiseOn.Serializables.Editor {
             foreach (var target in property.serializedObject.targetObjects) {
                 using var serialized = new SerializedObject(target);
                 var current = serialized.FindProperty(property.propertyPath);
-                if (!current.FindPropertyRelative("hasValue").boolValue || !current.FindPropertyRelative("isNull").boolValue) continue;
-                var value = current.FindPropertyRelative("value");
+                if (!current.FindPropertyRelative(nameof(SerNullable<int>.hasValue)).boolValue || !current.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue) continue;
+                var value = current.FindPropertyRelative(nameof(SerNullable<int>.value));
                 if (value.isArray) value.arraySize = 0;
                 else value.boxedValue = UnitySerializationUtility.CreateDefaultUnityInitializedObject(type);
-                current.FindPropertyRelative("isNull").boolValue = false;
-                current.FindPropertyRelative("initialized").boolValue = true;
+                current.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue = false;
+                current.FindPropertyRelative(nameof(SerNullable<int>.initialized)).boolValue = true;
                 serialized.ApplyModifiedProperties();
             }
             Undo.CollapseUndoOperations(group);
@@ -48,12 +48,12 @@ namespace RiseOn.Serializables.Editor {
             for (var i = 0; i < targets.Length; i++) {
                 using var serialized = new SerializedObject(targets[i]);
                 var current = serialized.FindProperty(property.propertyPath);
-                var hasValue = current.FindPropertyRelative("hasValue");
-                var initialized = current.FindPropertyRelative("initialized");
+                var hasValue = current.FindPropertyRelative(nameof(SerNullable<int>.hasValue));
+                var initialized = current.FindPropertyRelative(nameof(SerNullable<int>.initialized));
                 if (enabled && !hasValue.boolValue && !initialized.boolValue) {
                     if (inherited != null) {
-                        Assign(current.FindPropertyRelative("value"), inherited[i]);
-                        current.FindPropertyRelative("isNull").boolValue = inherited[i] == null;
+                        Assign(current.FindPropertyRelative(nameof(SerNullable<int>.value)), inherited[i]);
+                        current.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue = inherited[i] == null;
                     }
                     initialized.boolValue = true;
                 }

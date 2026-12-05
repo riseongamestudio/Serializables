@@ -1,0 +1,15 @@
+{
+  "name": "RiseOn.Serializables.NullableFixtures.Editor",
+  "rootNamespace": "RiseOn.Serializables.NullableFixtures.Editor",
+  "references": [
+    "RiseOn.Serializables",
+    "RiseOn.Utils"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

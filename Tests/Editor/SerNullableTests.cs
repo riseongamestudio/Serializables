@@ -136,7 +136,7 @@ namespace RiseOn.Serializables.Tests {
                 var property = serialized.FindProperty("gain");
                 SerNullableEditor.SetOverride(property, true, new object[] { 0.75f });
                 Assert.That(target.gain.Value, Is.EqualTo(0.75f));
-                property.FindPropertyRelative("value").floatValue = 0;
+                property.FindPropertyRelative(nameof(SerNullable<int>.value)).floatValue = 0;
                 serialized.ApplyModifiedProperties();
                 SerNullableEditor.SetOverride(property, false, null);
                 var json = EditorJsonUtility.ToJson(target);

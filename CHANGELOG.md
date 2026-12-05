@@ -6,6 +6,18 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì drawer và linker dùng `nameof` để compiler kiểm tên member;
+  serialized key và dữ liệu hiện có giữ nguyên. Helper migration và chọn type
+  nằm trong luồng vẽ Inspector; test kích nút và lựa chọn migration của drawer.
+- Người bảo trì test và fixture dùng PascalCase cho hằng cục bộ.
+
+### Nâng cấp
+
+- Dev dùng Utils từ **4.2.0** theo dependency mới; API Serializables không đổi,
+  không cần chuyển dữ liệu asset.
+
 ## [2.3.0] - 2026-12-05
 
 ### Thêm
