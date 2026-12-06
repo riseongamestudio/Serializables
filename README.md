@@ -22,20 +22,24 @@ Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer của mọi kiểu trong pack |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 4.2.0 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
-| `com.unity.nuget.newtonsoft-json` | Tùy chọn | Có thì bật converter JSON cho `SerRef`, `SerMoment`, `EnumMap` |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 5.1.1 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
+| `com.unity.nuget.newtonsoft-json` | Tùy chọn | Biên dịch converter JSON; dev đăng ký converter có kiểu cho `SerRef` và `EnumMap` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
 trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào
 project trước. Thiếu Odin thì project báo một lỗi từ
 `RiseOn.Serializables.Requirements`.
 
-Converter JSON tự bật khi project có package Newtonsoft của Unity (define
-`SERIALIZABLES_SUPPORT_NEWTONSOFT` trong assembly của pack). Project dùng DLL Newtonsoft
-bỏ trong `Assets/` thay vì package thì thêm `SERIALIZABLES_SUPPORT_NEWTONSOFT` vào
-*Scripting Define Symbols*.
-Không có converter thì các kiểu vẫn ghi đọc JSON được, chỉ khác hình dạng; chi tiết ở
-mục Lưu JSON của từng thành phần.
+Dev cài package Newtonsoft của Unity để biên dịch các converter (define
+`SERIALIZABLES_SUPPORT_NEWTONSOFT` trong assembly của pack). Dev dùng DLL Newtonsoft
+trong `Assets/` thì thêm define này vào *Scripting Define Symbols*.
+Dev đăng ký `SerRefJsonConverter<TValue>` và `EnumMapJsonConverter<TMap, TKey, TValue>`
+trong `JsonSerializerSettings.Converters` cho từng kiểu đóng, dùng cùng settings khi
+đọc và ghi. Dev truyền factory có kiểu để tạo từng map, kể cả lớp chỉ có constructor
+nhận tham số; xem mục Lưu JSON của [SerRef](Runtime/SerRef/README.md#lưu-json) và
+[EnumMap](Runtime/EnumMap/README.md#lưu-json). SerMoment tự dùng converter của pack.
+Dev giữ nguyên cấu hình converter khi đã có dữ liệu lưu vì dạng JSON mặc định của
+Newtonsoft khác dạng có converter.
 
 ## Cài đặt
 
@@ -53,7 +57,7 @@ mục Lưu JSON của từng thành phần.
     }
   ],
   "dependencies": {
-    "com.riseon.serializables": "2.3.1"
+    "com.riseon.serializables": "3.0.0"
   }
 }
 ```

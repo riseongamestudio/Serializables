@@ -3,16 +3,14 @@ using System;
 using System.Globalization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using UnityEngine.Scripting;
 
 namespace RiseOn.Serializables {
-    [JsonConverter(typeof(EnumMapJsonConverter))]
-    public partial class EnumMap<TKey, TValue> : IEnumMapJson {
+    public partial class EnumMap<TKey, TValue> {
         private const string KeyProperty   = nameof(EnumMapEntry<TKey, TValue>.key);
         private const string NameProperty  = nameof(EnumMapEntry<TKey, TValue>.name);
         private const string ValueProperty = nameof(EnumMapEntry<TKey, TValue>.value);
 
-        void IEnumMapJson.WriteJson(JsonWriter writer, JsonSerializer serializer) {
+        internal void WriteJson(JsonWriter writer, JsonSerializer serializer) {
             var keys          = EnumMapKeys<TKey>.keys;
             var names         = EnumMapKeys<TKey>.names;
             var numberType    = Enum.GetUnderlyingType(typeof(TKey));
@@ -31,7 +29,7 @@ namespace RiseOn.Serializables {
             writer.WriteEndArray();
         }
 
-        void IEnumMapJson.ReadJson(JsonReader reader, JsonSerializer serializer) {
+        internal void ReadJson(JsonReader reader, JsonSerializer serializer) {
             entries.Clear();
 
             if (reader.TokenType is JsonToken.StartArray) {
@@ -82,21 +80,21 @@ namespace RiseOn.Serializables {
 
     }
 
-    internal interface IEnumMapJson {
-        void WriteJson(JsonWriter writer, JsonSerializer serializer);
-        void ReadJson(JsonReader reader, JsonSerializer serializer);
-    }
-
     /// <summary>
-    /// Writes an <see cref="EnumMap{TKey,TValue}"/> as its entries (number, name, value) and reads it back the same way Unity data is read: matched to the current enum by name, then by number.
+    /// Register with the serializer to read and write a concrete map as its entries.<br/>
+    /// The factory must construct a fresh map of exactly TMap for each non-null JSON value.
     /// </summary>
-    [Preserve]
-    internal sealed class EnumMapJsonConverter : JsonConverter {
-        [Preserve]
-        public EnumMapJsonConverter() { }
+    public sealed class EnumMapJsonConverter<TMap, TKey, TValue> : JsonConverter
+        where TMap : EnumMap<TKey, TValue>
+        where TKey : struct, Enum {
+        private readonly Func<TMap> create;
+
+        public EnumMapJsonConverter(Func<TMap> create) {
+            this.create = create ?? throw new ArgumentNullException(nameof(create));
+        }
 
         public override bool CanConvert(Type objectType) {
-            return typeof(IEnumMapJson).IsAssignableFrom(objectType);
+            return objectType == typeof(TMap);
         }
 
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer) {
@@ -105,13 +103,17 @@ namespace RiseOn.Serializables {
                 return;
             }
 
-            ((IEnumMapJson)value).WriteJson(writer, serializer);
+            ((TMap)value).WriteJson(writer, serializer);
         }
 
         public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer) {
             if (reader.TokenType is JsonToken.Null) return null;
 
-            var map = (IEnumMapJson)Activator.CreateInstance(objectType);
+            var map = create();
+            if (map == null || map.GetType() != typeof(TMap)) {
+                throw new JsonSerializationException($"RiseOn EnumMap: the factory must return a new {typeof(TMap)}.");
+            }
+
             map.ReadJson(reader, serializer);
             return map;
         }

@@ -6,6 +6,24 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-07
+
+### 3.0.0 (đề xuất)
+
+- Dev dùng Newtonsoft đăng ký `SerRefJsonConverter<TValue>` và
+  `EnumMapJsonConverter<TMap, TKey, TValue>` trong `JsonSerializerSettings.Converters`
+  cho cả đọc và ghi; converter không còn tự gắn vào SerRef/EnumMap khi cài Newtonsoft.
+  Dev truyền factory `() => new MyMap(...)` cho từng kiểu map cụ thể; factory phải
+  trả instance mới, khác null, đúng kiểu TMap. Lớp kế thừa không cần constructor rỗng.
+- Dev nâng từ 2.x giữ cùng converter settings ở mọi nơi lưu/đọc JSON để giữ dạng
+  giá trị trần của SerRef và mảng entry của EnumMap; xem ví dụ ở README từng kiểu.
+  Dữ liệu Unity và dạng JSON có converter giữ nguyên. SerMoment vẫn tự gắn converter.
+- Người bảo trì chạy bộ JsonTests khi có package Newtonsoft để kiểm round-trip,
+  alias/số enum, null, factory và dữ liệu lỗi; nhánh tạo SerRef/map dùng constructor
+  có kiểu thay cho Activator hoặc tìm constructor lúc chạy.
+
+- Dev cài dependency tối thiểu đã kiểm cùng pack: `com.riseon.utils` 5.1.1.
+
 ## [2.3.1] - 2026-12-05
 
 ### Sửa

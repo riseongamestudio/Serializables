@@ -78,8 +78,33 @@ cần kiểm lại dữ liệu trước khi xóa đồng thời tên lẫn số 
 
 ## Lưu JSON
 
-Project có package `com.unity.nuget.newtonsoft-json` thì EnumMap có converter riêng. JSON
-là mảng entry giống dữ liệu Unity:
+Dev cài `com.unity.nuget.newtonsoft-json`, rồi đăng ký converter cho từng kiểu map
+cụ thể. Dev truyền factory tạo instance mới, khác null và đúng TMap; lớp kế thừa
+có thể dùng constructor nhận tham số:
+
+```csharp
+using Newtonsoft.Json;
+using RiseOn.Serializables;
+
+public sealed class Scores : EnumMap<Sfx, int> {
+    public Scores(int initialWin) { this[Sfx.Win] = initialWin; }
+}
+
+var settings = new JsonSerializerSettings {
+    Converters = {
+        new EnumMapJsonConverter<Scores, Sfx, int>(() => new Scores(0)),
+        new EnumMapJsonConverter<EnumMap<Sfx, int>, Sfx, int>(() => new EnumMap<Sfx, int>())
+    }
+};
+var json = JsonConvert.SerializeObject(new Scores(7), settings);
+var scores = JsonConvert.DeserializeObject<Scores>(json, settings);
+```
+
+Dev dùng cùng settings cho đọc và ghi, kể cả map lồng trong dữ liệu khác. Converter
+chỉ nhận đúng TMap đã khai, không nhận thay các lớp kế thừa chưa đăng ký. Mỗi giá trị
+JSON khác null gọi factory một lần; JSON null trả null. Converter thay entries bằng
+dữ liệu JSON, không giữ giá trị mặc định do constructor gán. Dev nâng từ 2.x thêm
+đăng ký này để giữ dạng JSON mảng entry giống dữ liệu Unity:
 
 ```json
 "clips": [

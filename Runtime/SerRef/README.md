@@ -92,10 +92,24 @@ trong Editor; code runtime và dữ liệu nạp ngoài Inspector vẫn cần va
 
 ## Lưu JSON
 
-Project có package `com.unity.nuget.newtonsoft-json` thì SerRef có converter riêng: JSON
-chỉ còn giá trị bên trong, `{"firstReward": {...}}`. Không có thì pack dựa vào
-`[DataContract]`, JSON ra `{"firstReward": {"value": {...}}}`. Hai dạng không đọc lẫn
-được, nên đừng bật hay tắt converter khi đã có file lưu SerRef.
+Dev cài `com.unity.nuget.newtonsoft-json`, rồi đăng ký converter cho từng TValue:
+
+```csharp
+using Newtonsoft.Json;
+using RiseOn.Serializables;
+
+var settings = new JsonSerializerSettings {
+    Converters = { new SerRefJsonConverter<CoinReward>() }
+};
+var json = JsonConvert.SerializeObject(new SerRef<CoinReward>(new CoinReward()), settings);
+var reward = JsonConvert.DeserializeObject<SerRef<CoinReward>>(json, settings);
+```
+
+Dev dùng cùng settings cho mọi lần đọc và ghi, kể cả SerRef nằm trong object/list/map.
+Converter ghi giá trị bên trong: `{"firstReward": {...}}`, null ghi `null`, đọc tạo
+`new SerRef<TValue>(...)` có kiểu. Dev nâng từ 2.x phải thêm đăng ký này để giữ dạng
+JSON đã lưu. Khi không đăng ký, Newtonsoft dùng `[DataContract]` và ghi
+`{"firstReward": {"value": {...}}}`; hai dạng không đọc lẫn được.
 
 `ListSerRef<T>` là `IList<T>`, Newtonsoft ghi thành mảng JSON `[...]` dù có converter
 hay không.
