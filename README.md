@@ -18,12 +18,12 @@ Package `com.riseon.serializables`, namespace `RiseOn.Serializables`.
 
 ## Yêu cầu
 
-| Phụ thuộc | Cách có | Dùng cho |
-|---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
-| [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer của mọi kiểu trong pack |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) 5.1.1 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
-| `com.unity.nuget.newtonsoft-json` | Tùy chọn | Biên dịch converter JSON; dev đăng ký converter có kiểu cho `SerRef` và `EnumMap` |
+| Phụ thuộc | Version | Cách có | Dùng cho |
+|---|---|---|---|
+| Unity | 6000.3 | Dev cài qua Unity Hub | Dev chạy Editor và Player |
+| [Odin Inspector](https://odininspector.com) | Bản có license | Dev cài từ Asset Store | Dev sửa các kiểu trong Inspector |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/tree/main/Core#readme) | 5.1.1 | Tự cài theo `package.json` | `ForwardAttributesTo`, cửa sổ tìm kiếm, `InlineEditorImitator`, Alt+click foldout đệ quy, mục `[SectionList]` của `ListSerObject` và `ListSerRef`, `[NoRowShade]` của `EnumMap` |
+| `com.unity.nuget.newtonsoft-json` | 3.2.2 | Dev tự cài từ Unity Registry, tùy chọn | Biên dịch converter JSON; dev đăng ký converter có kiểu cho `SerRef` và `EnumMap` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
 trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào

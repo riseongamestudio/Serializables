@@ -6,9 +6,15 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Người kiểm chạy hai ca migration drawer trong EditorWindow ngoài màn hình, chờ layout ổn định và bấm tâm rect nút Migrate thực; giữ kiểm multi-selection, Undo/Redo và tải lại từ đĩa trong suite tổng.
+
+- Dev đọc mục 3.0.0 như lịch sử bản đã phát hành để áp dụng hướng dẫn cấu hình converter JSON.
+
 ## [3.0.0] - 2026-12-07
 
-### 3.0.0 (đề xuất)
+### Thay đổi
 
 - Dev dùng Newtonsoft đăng ký `SerRefJsonConverter<TValue>` và
   `EnumMapJsonConverter<TMap, TKey, TValue>` trong `JsonSerializerSettings.Converters`

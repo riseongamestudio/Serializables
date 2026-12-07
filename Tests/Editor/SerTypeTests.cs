@@ -214,9 +214,9 @@ namespace RiseOn.Serializables.Tests {
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void DrawerMigrationButtonMigratesOnlyMatchingTargetsAndSavesAllThreeKeys(bool multipleCandidates) {
+        [UnityTest] public IEnumerator DrawerMigrationButtonMigratesSingleCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(false); }
+        [UnityTest] public IEnumerator DrawerMigrationButtonSelectsCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(true); }
+        private static IEnumerator MigrateThroughDrawer(bool multipleCandidates) {
             const string Folder = "Assets/SerTypeTestsTemp";
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "SerTypeTestsTemp");
             var a = ScriptableObject.CreateInstance<DrawerTarget>();
@@ -236,38 +236,56 @@ namespace RiseOn.Serializables.Tests {
                     var property = tree.GetPropertyAtPath(nameof(DrawerTarget.Value));
                     Assert.That(property.ValueEntry.IsEditable, Is.True, "field editable");
                     Assert.That(SerTypeCatalog.Migrations(a.Value, typeof(object), null).Length, Is.EqualTo(multipleCandidates ? 2 : 1));
-                    DrawInput(property);
-                    if (multipleCandidates) {
-                        var window = Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>().Single();
-                        try {
-                            var build = (Func<SearchNode>)typeof(ChoiceSearchWindow).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(window);
-                            var pending = new Stack<SearchNode>(build().Children);
-                            var choices = new List<SearchNode>();
-                            while (pending.Count > 0) {
-                                var node = pending.Pop();
-                                if (node.Data is Type) choices.Add(node);
-                                if (node.Children != null) foreach (var child in node.Children) pending.Push(child);
-                            }
-                            Assert.That(choices.Select(node => node.Data), Is.EquivalentTo(new[] { typeof(MigrationA), typeof(MigrationB) }));
-                            var selected = choices.Single(node => node.Data is Type type && type == typeof(MigrationA));
-                            typeof(SearchWindow).GetMethod("SelectItem", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, new object[] { selected });
-                        } finally { window.Close(); }
-                    } else {
-                        Assert.That(Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>(), Is.Empty, "one candidate migrates directly");
-                    }
-                    Flush(property);
-                    Assert.That(((SerType)property.ValueEntry.WeakValues[0]).Type, Is.EqualTo(typeof(MigrationA)), "entry after migration");
-                    Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
-                    Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
-                    Assert.That(c.Value, Is.EqualTo(new SerType("Unrelated", "OldNamespace", "OldAssembly")));
-                    Undo.FlushUndoRecordObjects();
-                    Undo.PerformUndo();
-                    Assert.That(a.Value, Is.EqualTo(legacy), "Undo restores the missing identity");
-                    Assert.That(b.Value.Type, Is.EqualTo(typeof(int)), "Undo keeps the resolved target");
-                    Assert.That(c.Value.LocalName, Is.EqualTo("Unrelated"));
-                    Undo.PerformRedo();
-                    Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
-                    Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
+                    var drawer = ScriptableObject.CreateInstance<MigrationWindow>();
+                    try {
+                        drawer.property = property;
+                        drawer.position = new Rect(-20000, -20000, 900, 600);
+                        drawer.Show();
+                        var deadline = EditorApplication.timeSinceStartup + 10;
+                        while (drawer.stableRepaints < 3 && EditorApplication.timeSinceStartup < deadline) { drawer.Repaint(); yield return null; }
+                        Assert.That(drawer.stableRepaints, Is.GreaterThanOrEqualTo(3), "migration button layout must settle");
+                        Assert.That(drawer.button.width, Is.GreaterThan(0));
+                        var point = drawer.button.center;
+                        TestContext.WriteLine("Migrate rect=" + drawer.button);
+                        drawer.SendEvent(new Event { type = EventType.MouseDown, button = 0, mousePosition = point });
+                        drawer.SendEvent(new Event { type = EventType.MouseUp, button = 0, mousePosition = point });
+                        if (multipleCandidates) {
+                            var window = Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>().Single();
+                            try {
+                                var build = (Func<SearchNode>)typeof(ChoiceSearchWindow).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(window);
+                                var pending = new Stack<SearchNode>(build().Children);
+                                var choices = new List<SearchNode>();
+                                while (pending.Count > 0) {
+                                    var node = pending.Pop();
+                                    if (node.Data is Type) choices.Add(node);
+                                    if (node.Children != null) foreach (var child in node.Children) pending.Push(child);
+                                }
+                                Assert.That(choices.Select(node => node.Data), Is.EquivalentTo(new[] { typeof(MigrationA), typeof(MigrationB) }));
+                                var selected = choices.Single(node => node.Data is Type type && type == typeof(MigrationA));
+                                typeof(SearchWindow).GetMethod("SelectItem", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, new object[] { selected });
+                            } finally { window.Close(); }
+                        } else {
+                            Assert.That(Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>(), Is.Empty, "one candidate migrates directly");
+                        }
+                        drawer.Repaint();
+                        yield return null;
+                        property.Tree.InvokeDelayedActions();
+                        property.ValueEntry.ApplyChanges();
+                        property.Tree.ApplyChanges();
+                        property.Tree.UpdateTree();
+                        Assert.That(((SerType)property.ValueEntry.WeakValues[0]).Type, Is.EqualTo(typeof(MigrationA)), "entry after migration");
+                        Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
+                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
+                        Assert.That(c.Value, Is.EqualTo(new SerType("Unrelated", "OldNamespace", "OldAssembly")));
+                        Undo.FlushUndoRecordObjects();
+                        Undo.PerformUndo();
+                        Assert.That(a.Value, Is.EqualTo(legacy), "Undo restores the missing identity");
+                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)), "Undo keeps the resolved target");
+                        Assert.That(c.Value.LocalName, Is.EqualTo("Unrelated"));
+                        Undo.PerformRedo();
+                        Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
+                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
+                    } finally { drawer.property = null; drawer.Close(); }
                 }
                 AssetDatabase.SaveAssets();
                 var yaml = File.ReadAllText(Folder + "/a.asset");
@@ -287,57 +305,55 @@ namespace RiseOn.Serializables.Tests {
                 foreach (var window in Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>()) window.Close();
                 AssetDatabase.DeleteAsset(Folder);
             }
+        }
 
-            static void DrawInput(InspectorProperty property) {
-                var flags = BindingFlags.NonPublic | BindingFlags.Static;
-                var stateType = typeof(GUIUtility).Assembly.GetType("UnityEngine.ObjectGUIState");
-                using var state = (IDisposable)Activator.CreateInstance(stateType, true);
-                var previous = Event.current;
+        private sealed class MigrationWindow : EditorWindow {
+            internal InspectorProperty property;
+            internal Rect button;
+            internal int stableRepaints;
+            private void OnGUI() {
+                if (property == null) return;
+                var enabled = GUI.enabled;
+                var matrix = GUI.matrix;
+                var indent = EditorGUI.indentLevel;
+                var width = EditorGUIUtility.labelWidth;
                 try {
-                    foreach (var eventType in new[] { EventType.Layout, EventType.MouseDown, EventType.MouseUp }) {
-                        typeof(GUIUtility).GetMethod("BeginContainer", flags).Invoke(null, new object[] { state });
-                        Event.current = new Event { type = eventType, button = 0 };
-                        typeof(GUIUtility).GetMethod("BeginGUI", flags).Invoke(null, new object[] { 1, 123457, 1 });
-                        try {
-                            var cache = typeof(GUILayoutUtility).GetMethod("SelectIDList", flags).Invoke(null, new object[] { 123457, false });
-                            cache.GetType().GetMethod("ResetCursor", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(cache, null);
-                            var clip = typeof(GUIUtility).Assembly.GetType("UnityEngine.GUIClip");
-                            clip.GetMethod("Push", flags).Invoke(null, new object[] { new Rect(0, 0, 900, 600), Vector2.zero, Vector2.zero, false });
-                            GUILayout.BeginArea(new Rect(0, 0, 900, 600));
-                            property.Tree.BeginDraw(true);
-                            // BeginGUI resets pointer coordinates in a synthetic container.
-                            Event.current.mousePosition = new Vector2(830, 24);
-                            property.Draw(null);
-                            property.Tree.EndDraw();
-                            GUILayout.EndArea();
-                            clip.GetMethod("Pop", flags).Invoke(null, null);
-                            if (eventType is EventType.Layout)
-                                typeof(GUILayoutUtility).GetMethod("LayoutFromContainer", flags).Invoke(null, new object[] { 900f, 600f });
-                        } finally {
-                            typeof(GUIUtility).GetMethod("EndGUI", flags).Invoke(null, new object[] { 0 });
-                            typeof(GUIUtility).GetMethod("EndContainer", flags).Invoke(null, null);
+                    GUI.enabled = true; GUI.matrix = Matrix4x4.identity;
+                    EditorGUI.indentLevel = 0; EditorGUIUtility.labelWidth = 150;
+                    property.Tree.BeginDraw(true); property.Draw(null); property.Tree.EndDraw();
+                    if (Event.current.type is not EventType.Repaint) return;
+                    var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                    var cache = typeof(GUILayoutUtility).GetField("current", flags).GetValue(null);
+                    var top = cache.GetType().GetField("topLevel", flags).GetValue(cache);
+                    var box = FindBox(top);
+                    if (box == null) return;
+                    var rect = (Rect)box.GetType().GetField("rect", flags).GetValue(box);
+                    var style = (GUIStyle)box.GetType().GetProperty("style", flags).GetValue(box);
+                    var padding = EditorStyles.helpBox.padding;
+                    var height = EditorGUIUtility.singleLineHeight + 2;
+                    var under = style.padding.bottom > padding.bottom;
+                    var buttonWidth = Mathf.Max(RiseOn.Utils.Editor.HelpBoxUtils.ButtonWidth, Mathf.Ceil(GUI.skin.button.CalcSize(new GUIContent("Migrate")).x));
+                    var next = under
+                        ? new Rect(rect.x + padding.left, rect.yMax - padding.bottom - height, rect.width - padding.horizontal, height)
+                        : new Rect(rect.xMax - padding.right - buttonWidth, rect.center.y - height / 2, buttonWidth, height);
+                    next.position = GUIUtility.GUIToScreenPoint(next.position) - position.position;
+                    stableRepaints = next == button ? stableRepaints + 1 : 0;
+                    button = next;
+
+                    static object FindBox(object entry) {
+                        var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                        var entries = entry.GetType().GetField("entries", flags)?.GetValue(entry) as IList;
+                        if (entries != null) {
+                            foreach (var child in entries) { var found = FindBox(child); if (found != null) return found; }
+                        } else {
+                            var style = (GUIStyle)entry.GetType().GetProperty("style", flags).GetValue(entry);
+                            if (style.padding.left > EditorStyles.helpBox.padding.left && (style.padding.right >= RiseOn.Utils.Editor.HelpBoxUtils.ButtonWidth || style.padding.bottom > EditorStyles.helpBox.padding.bottom)) return entry;
                         }
+                        return null;
                     }
-                } finally { Event.current = previous; }
-            }
-
-            static void Flush(InspectorProperty property) {
-                var flags = BindingFlags.NonPublic | BindingFlags.Static;
-                var stateType = typeof(GUIUtility).Assembly.GetType("UnityEngine.ObjectGUIState");
-                using var state = (IDisposable)Activator.CreateInstance(stateType, true);
-                var previous = Event.current;
-                typeof(GUIUtility).GetMethod("BeginContainer", flags).Invoke(null, new object[] { state });
-                Event.current = new Event { type = EventType.Repaint };
-                typeof(GUIUtility).GetMethod("BeginGUI", flags).Invoke(null, new object[] { 1, 123456, 0 });
-                try {
-                    property.Tree.InvokeDelayedActions();
-                    property.ValueEntry.ApplyChanges();
-                    property.Tree.ApplyChanges();
-                    property.Tree.UpdateTree();
                 } finally {
-                    typeof(GUIUtility).GetMethod("EndGUI", flags).Invoke(null, new object[] { 0 });
-                    typeof(GUIUtility).GetMethod("EndContainer", flags).Invoke(null, null);
-                    Event.current = previous;
+                    GUI.enabled = enabled; GUI.matrix = matrix;
+                    EditorGUI.indentLevel = indent; EditorGUIUtility.labelWidth = width;
                 }
             }
         }
