@@ -57,7 +57,7 @@ Newtonsoft khác dạng có converter.
     }
   ],
   "dependencies": {
-    "com.riseon.serializables": "3.0.0"
+    "com.riseon.serializables": "3.0.1"
   }
 }
 ```

@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở 
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-07
+
 ### Thay đổi
 
 - Người kiểm chạy hai ca migration drawer trong EditorWindow ngoài màn hình, chờ layout ổn định và bấm tâm rect nút Migrate thực; giữ kiểm multi-selection, Undo/Redo và tải lại từ đĩa trong suite tổng.
