@@ -1,5 +1,6 @@
 """Verify SerNullable in an isolated copy of licensed PackageSandbox inputs."""
 from pathlib import Path
+import sys
 import argparse
 import json
 import os
@@ -8,64 +9,6 @@ import shutil
 import subprocess
 import time
 import xml.etree.ElementTree as ET
-
-
-def run_hidden(command, env, timeout):
-    import ctypes
-    from ctypes import wintypes as w
-
-    class Startup(ctypes.Structure):
-        _fields_ = [('cb', w.DWORD), ('reserved', w.LPWSTR), ('desktop', w.LPWSTR), ('title', w.LPWSTR),
-                    ('x', w.DWORD), ('y', w.DWORD), ('width', w.DWORD), ('height', w.DWORD),
-                    ('chars_x', w.DWORD), ('chars_y', w.DWORD), ('fill', w.DWORD), ('flags', w.DWORD),
-                    ('show', w.WORD), ('reserved_size', w.WORD), ('reserved_bytes', ctypes.POINTER(w.BYTE)),
-                    ('stdin', w.HANDLE), ('stdout', w.HANDLE), ('stderr', w.HANDLE)]
-
-    class Process(ctypes.Structure):
-        _fields_ = [('process', w.HANDLE), ('thread', w.HANDLE), ('pid', w.DWORD), ('tid', w.DWORD)]
-
-    user = ctypes.WinDLL('user32', use_last_error=True)
-    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
-    user.CreateDesktopW.argtypes = [w.LPCWSTR, w.LPCWSTR, ctypes.c_void_p, w.DWORD, w.DWORD, ctypes.c_void_p]
-    user.CreateDesktopW.restype = w.HANDLE
-    user.CloseDesktop.argtypes = [w.HANDLE]
-    kernel.CreateProcessW.argtypes = [w.LPCWSTR, w.LPWSTR, ctypes.c_void_p, ctypes.c_void_p, w.BOOL, w.DWORD, ctypes.c_void_p, w.LPCWSTR, ctypes.POINTER(Startup), ctypes.POINTER(Process)]
-    kernel.CreateProcessW.restype = w.BOOL
-    kernel.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
-    kernel.GetExitCodeProcess.argtypes = [w.HANDLE, ctypes.POINTER(w.DWORD)]
-    kernel.TerminateProcess.argtypes = [w.HANDLE, w.UINT]
-    kernel.CloseHandle.argtypes = [w.HANDLE]
-    name = 'SerNullable-' + str(os.getpid()) + '-' + str(time.time_ns())
-    desktop = user.CreateDesktopW(name, None, None, 0, 0x01FF, None)
-    if not desktop:
-        raise ctypes.WinError(ctypes.get_last_error())
-    startup, process = Startup(), Process()
-    startup.cb = ctypes.sizeof(startup)
-    startup.desktop = name
-    startup.flags, startup.show = 1, 0
-    environment = dict(env, SERNULLABLE_DESKTOP=name)
-    block = ctypes.create_unicode_buffer('\0'.join(key + '=' + value for key, value in sorted(environment.items())) + '\0\0')
-    try:
-        line = ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
-        if not kernel.CreateProcessW(command[0], line, None, None, False, 0x08000400, block, None, ctypes.byref(startup), ctypes.byref(process)):
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            status = kernel.WaitForSingleObject(process.process, timeout * 1000)
-            if status == 258:
-                kernel.TerminateProcess(process.process, 1)
-                kernel.WaitForSingleObject(process.process, 10000)
-                raise subprocess.TimeoutExpired(command, timeout)
-            if status != 0:
-                raise ctypes.WinError(ctypes.get_last_error())
-            code = w.DWORD()
-            if not kernel.GetExitCodeProcess(process.process, ctypes.byref(code)):
-                raise ctypes.WinError(ctypes.get_last_error())
-            return code.value, name
-        finally:
-            kernel.CloseHandle(process.thread)
-            kernel.CloseHandle(process.process)
-    finally:
-        user.CloseDesktop(desktop)
 
 
 def main():
@@ -78,7 +21,10 @@ def main():
     phase = parser.add_mutually_exclusive_group()
     phase.add_argument('--checks-only', action='store_true', help='Run EditMode, player compile and missing-Odin checks without Inspector captures')
     phase.add_argument('--capture-only', action='store_true', help='Capture all cases together after successful checks in this output')
+    parser.add_argument('--tooling', type=Path, required=True, help='Verified pinned UPM checkout or bundle')
     args = parser.parse_args()
+    sys.path.insert(0, str(args.tooling.resolve() / 'tools'))
+    from riseon.unity_process import run_unity
     output = args.workdir.resolve()
     if output.exists() and not args.resume:
         parser.error('--workdir must be new; existing evidence is preserved')
@@ -115,11 +61,9 @@ def main():
         receipt = {'name': name, 'command': command}
         started = time.monotonic()
         try:
-            if graphics:
-                receipt['exit'], receipt['isolatedDesktop'] = run_hidden(command, env, 600)
-            else:
-                result = subprocess.run(command, timeout=600, env=env, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-                receipt['exit'] = result.returncode
+            flags = command[1:]
+            index = flags.index('-logFile'); del flags[index:index + 2]
+            receipt['exit'] = run_unity(args.unity, flags, output / (name + '.log'), 600, env=env, cwd=project_path)
         except subprocess.TimeoutExpired:
             receipt['timeout'] = 600
         receipt['seconds'] = round(time.monotonic() - started, 2)

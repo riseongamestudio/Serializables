@@ -1,5 +1,6 @@
 """Run the Odin reference-policy integration fixture in a temporary Unity project."""
 from pathlib import Path
+import sys
 import argparse
 import json
 import shutil
@@ -14,7 +15,10 @@ def main():
     parser.add_argument('--unity', required=True, type=Path, help='Unity Editor executable')
     parser.add_argument('--utils', required=True, type=Path, help='Local Utils/Core package')
     parser.add_argument('--player', action='store_true', help='Also compile Android and iOS scripts')
+    parser.add_argument('--tooling', type=Path, required=True, help='Verified pinned UPM checkout or bundle')
     args = parser.parse_args()
+    sys.path.insert(0, str(args.tooling.resolve() / 'tools'))
+    from riseon.unity_process import run_unity
     repo = Path(__file__).resolve().parents[1]
     output = args.workdir.resolve()
     if not output.is_relative_to(Path('D:/Temp').resolve()):
@@ -58,8 +62,10 @@ PlayerSettings:
                    '-logFile', str(output / (method + '.log')), '-executeMethod', 'ReferencePolicyProbe.' + method]
         started = time.monotonic()
         try:
-            result = subprocess.run(command, timeout=300)
-            receipt = {'command': command, 'exit': result.returncode, 'seconds': round(time.monotonic() - started, 2)}
+            flags = command[1:]
+            index = flags.index('-logFile'); log = Path(flags[index + 1]); del flags[index:index + 2]
+            code = run_unity(args.unity, flags, log, 300, cwd=project)
+            receipt = {'command': command, 'exit': code, 'seconds': round(time.monotonic() - started, 2)}
         except subprocess.TimeoutExpired:
             receipt = {'command': command, 'timeout': 300}
         (output / (method + '-command.json')).write_text(json.dumps(receipt, indent=2), encoding='utf-8')

@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using RiseOn.Serializables;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
@@ -26,7 +28,30 @@ public class NullableCapture : EditorWindow {
     private static readonly BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private readonly List<string> geometry = new();
 
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern IntPtr GetThreadDesktop(uint thread);
+    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+    [DllImport("user32.dll")] private static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool GetUserObjectInformation(IntPtr handle, int index, StringBuilder name, uint size, out uint needed);
+
+    private static string DesktopName(IntPtr handle) {
+        var name = new StringBuilder(256);
+        if (!GetUserObjectInformation(handle, 2, name, 512, out _)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        return name.ToString();
+    }
+    private static void RequireDesktop() {
+        var expected = Environment.GetEnvironmentVariable("RISEON_UNITY_DESKTOP");
+        var actual = DesktopName(GetThreadDesktop(GetCurrentThreadId()));
+        if (string.IsNullOrEmpty(expected) || !string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Capture requires the runner's actual isolated Windows desktop.");
+        var input = OpenInputDesktop(0, false, 1);
+        if (input == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        try {
+            if (string.Equals(actual, DesktopName(input), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Capture cannot use the input desktop.");
+        } finally { CloseDesktop(input); }
+    }
+
     public static void Run() {
+        RequireDesktop();
         Directory.CreateDirectory(Shots);
         foreach (var width in new[] { 215, 640 }) {
             foreach (var active in new[] { false, true }) {
@@ -133,7 +158,7 @@ public class NullableCapture : EditorWindow {
         window.minSize = new Vector2(width, Height);
         window.maxSize = new Vector2(width, Height);
         window.position = new Rect(-20000, -20000, width, Height);
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SERNULLABLE_DESKTOP"))) throw new InvalidOperationException("Capture requires the runner's isolated Windows desktop.");
+        RequireDesktop();
         // Native IMGUI needs a window host; the process runs on an isolated desktop.
         var assembly = typeof(EditorWindow).Assembly;
         var hostType = assembly.GetType("UnityEditor.HostView");
@@ -267,7 +292,7 @@ public class NullableCapture : EditorWindow {
         window.geometry.AddRange(tiles);
         var name = page + "-" + width + "-label" + labelWidth + "-" + (Application.isPlaying ? "play" : mixed ? "mixed" : locked ? "readonly" : active ? "on" : "off");
         File.WriteAllBytes(Path.Combine(imageFolder, name + ".png"), image.EncodeToPNG());
-        window.geometry.Insert(0, "pixelsPerPoint=" + scale + " window=" + window.position + " canvasHeight=" + canvasHeight + " tiled=true wide=" + (window.position.width > 333) + " desktop=" + Environment.GetEnvironmentVariable("SERNULLABLE_DESKTOP"));
+        window.geometry.Insert(0, "pixelsPerPoint=" + scale + " window=" + window.position + " canvasHeight=" + canvasHeight + " tiled=true wide=" + (window.position.width > 333) + " desktop=" + Environment.GetEnvironmentVariable("RISEON_UNITY_DESKTOP"));
         File.WriteAllLines(Path.Combine(imageFolder, name + ".txt"), window.geometry);
         if (gestures && page is "nulls") {
             var resultPath = Path.Combine(Output, mixed ? "gestures-nulls-mixed.txt" : "gestures-nulls.txt");

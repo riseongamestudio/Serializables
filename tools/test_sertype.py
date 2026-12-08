@@ -1,5 +1,6 @@
 """Run SerType tests and optional IL2CPP build in an isolated copy of licensed sandbox inputs."""
 from pathlib import Path
+import sys
 import argparse
 import json
 import os
@@ -7,7 +8,6 @@ import shutil
 import subprocess
 import time
 import xml.etree.ElementTree as ET
-from test_sernullable import run_hidden
 
 
 def main():
@@ -17,7 +17,10 @@ def main():
     parser.add_argument('--utils', type=Path, required=True)
     parser.add_argument('--unity', type=Path, required=True)
     parser.add_argument('--build', action='store_true')
+    parser.add_argument('--tooling', type=Path, required=True, help='Verified pinned UPM checkout or bundle')
     args = parser.parse_args()
+    sys.path.insert(0, str(args.tooling.resolve() / 'tools'))
+    from riseon.unity_process import run_unity
     output = args.workdir.resolve()
     if output.exists():
         parser.error('--workdir must be new; existing evidence is never overwritten')
@@ -45,11 +48,9 @@ def main():
         started = time.monotonic()
         receipt = {'command': command}
         try:
-            if graphics:
-                code, desktop = run_hidden(command, env, timeout)
-                receipt['isolatedDesktop'] = desktop
-            else:
-                code = subprocess.run(command, timeout=timeout, env=env).returncode
+            flags = command[1:]
+            index = flags.index('-logFile'); del flags[index:index + 2]
+            code = run_unity(args.unity, flags, output / (name + '.log'), timeout, env=env, cwd=project)
             receipt.update(exit=code, seconds=round(time.monotonic() - started, 2))
         except subprocess.TimeoutExpired:
             receipt.update(timeout=timeout)
