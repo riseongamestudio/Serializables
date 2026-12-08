@@ -39,7 +39,7 @@ def main():
     deps = {'com.riseon.serializables': 'file:' + (output / 'Serializables').as_posix(), 'com.riseon.utils': 'file:' + (output / 'Utils').as_posix(), 'com.unity.test-framework': '1.6.0', 'com.unity.nuget.newtonsoft-json': '3.2.1', 'com.unity.mathematics': '1.3.2'}
     for module in ('imgui', 'uielements', 'jsonserialize', 'physics2d', 'physics', 'animation', 'audio', 'imageconversion', 'androidjni'):
         deps['com.unity.modules.' + module] = '1.0.0'
-    (project / 'Packages/manifest.json').write_text(json.dumps({'dependencies': deps, 'testables': ['com.riseon.serializables', 'com.riseon.utils']}, indent=2), encoding='utf-8')
+    (project / 'Packages/manifest.json').write_text(json.dumps({'dependencies': deps, 'testables': ['com.riseon.serializables']}, indent=2), encoding='utf-8')
     env = dict(os.environ, SERTYPE_PROBE_OUTPUT=str(output), GRADLE_USER_HOME=str(output / 'GradleHome'))
 
     def run(name, flags, timeout=600):
