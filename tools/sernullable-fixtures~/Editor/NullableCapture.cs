@@ -167,6 +167,10 @@ public class NullableCapture : EditorWindow {
         hostType.GetProperty("actualView", flags).SetValue(window.parent, window);
         typeof(EditorWindow).GetField("m_Parent", flags).SetValue(window, window.parent);
         window.container = CreateInstance(containerType);
+        // A capture is transient: skip Unity's native geometry Load/Save before Show.
+        var transientId = (string)containerType.GetField("s_ContextMenuID", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        if (string.IsNullOrEmpty(transientId)) throw new InvalidOperationException("Transient capture identity is unavailable.");
+        containerType.GetProperty("windowID", flags).SetValue(window.container, transientId);
         containerType.GetProperty("position", flags).SetValue(window.container, window.position);
         containerType.GetProperty("rootView", flags).SetValue(window.container, window.parent);
         typeof(EditorWindow).GetMethod("MakeParentsSettingsMatchMe", flags).Invoke(window, null);

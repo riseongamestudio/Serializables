@@ -31,6 +31,12 @@ class CaptureCallerTests(unittest.TestCase):
                     (output / 'EditMode.xml').write_text('<test-run passed="1" failed="0"/>')
                 calls = []
 
+                def snapshot(original, destination, *args, **kwargs):
+                    if Path(destination) == output / 'Serializables':
+                        metadata = Path(destination) / 'Tests/Editor/SerTypeTests.cs'
+                        metadata.parent.mkdir(parents=True, exist_ok=True)
+                        metadata.write_bytes((path.parents[1] / 'Tests/Editor/SerTypeTests.cs').read_bytes())
+
                 def launch(unity, flags, log, timeout, *, env, cwd):
                     calls.append(list(flags))
                     self.assertEqual(env['SERNULLABLE_OUTPUT'], str(output))
@@ -54,7 +60,7 @@ class CaptureCallerTests(unittest.TestCase):
                                if key.upper() not in ('SERNULLABLE_DESKTOP', 'RISEON_UNITY_DESKTOP')}
                 with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {'riseon.unity_process': module}), \
                         patch.object(sys, 'argv', argv), patch.object(sys, 'path', list(sys.path)), \
-                        patch.object(caller.shutil, 'copytree'):
+                        patch.object(caller.shutil, 'copytree', side_effect=snapshot):
                     self.assertEqual(caller.main(), 0)
                 captures = [flags for flags in calls if 'NullableCapture.All' in flags]
                 self.assertEqual(len(captures), 1)

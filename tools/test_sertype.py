@@ -34,6 +34,17 @@ def main():
     shutil.copytree(args.sandbox / 'Assets/Plugins/Sirenix', project / 'Assets/Plugins/Sirenix')
     shutil.copy2(args.sandbox / 'ProjectSettings/ProjectVersion.txt', project / 'ProjectSettings/ProjectVersion.txt')
     shutil.copytree(source / 'tools/sertype-fixtures~', project / 'Assets', dirs_exist_ok=True)
+    (project / 'Assets/Editor').mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source / 'tools/fixtures~/TransientPickerFixture.cs', project / 'Assets/Editor/TransientPickerFixture.cs')
+    # This metadata-only test never shows its window. Select transient mode so its
+    # OnDestroy cannot persist a default window size. Keep every test assertion.
+    metadata_test = output / 'Serializables/Tests/Editor/SerTypeTests.cs'
+    original = metadata_test.read_bytes()
+    constructor = b'var window = ScriptableObject.CreateInstance<ChoiceSearchWindow>();'
+    replacement = constructor + b' typeof(SearchWindow).GetField("mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, SearchWindowMode.DropDown);'
+    if original.count(constructor) != 1:
+        raise RuntimeError('Expected exactly one unshown metadata window fixture')
+    metadata_test.write_bytes(original.replace(constructor, replacement))
     settings = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!129 &1\nPlayerSettings:\n  serializedVersion: 28\n  companyName: RiseOn\n  productName: SerType Probe\n  scriptingDefineSymbols:\n    Standalone: ODIN_INSPECTOR\n    Android: ODIN_INSPECTOR\n    iPhone: ODIN_INSPECTOR\n"
     (project / 'ProjectSettings/ProjectSettings.asset').write_text(settings, encoding='utf-8')
     deps = {'com.riseon.serializables': 'file:' + (output / 'Serializables').as_posix(), 'com.riseon.utils': 'file:' + (output / 'Utils').as_posix(), 'com.unity.test-framework': '1.6.0', 'com.unity.nuget.newtonsoft-json': '3.2.1', 'com.unity.mathematics': '1.3.2'}
