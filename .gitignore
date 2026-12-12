@@ -2,8 +2,7 @@
 .riseon-cache/
 .riseon-state/
 __pycache__/
-/tools.meta
-/tools/**/*.meta
 /riseon-pack.json.meta
 /riseon-tooling.json.meta
 /CONTRIBUTING.md.meta
+/tools/**/__pycache__.meta

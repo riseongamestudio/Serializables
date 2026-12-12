@@ -3,6 +3,7 @@
   "rootNamespace": "RiseOn.Serializables.NullableFixtures.Editor",
   "references": [
     "RiseOn.Serializables",
+    "RiseOn.Serializables.Editor",
     "RiseOn.Utils"
   ],
   "includePlatforms": [

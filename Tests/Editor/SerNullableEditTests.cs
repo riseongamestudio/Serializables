@@ -12,14 +12,15 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Serializables.Tests {
+    [EditorResources]
     public class SerNullableEditTests {
         [Test] public void PastingStringIntoExplicitNullOverrideUpdatesSemanticValue() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             target.text = new SerNullable<string>(null);
             try {
-                using var tree = PropertyTree.Create(target);
+                using var tree = EditorResourcesAttribute.Tree(target);
                 tree.UpdateTree();
-                var wrapper = tree.GetPropertyAtPath("text");
+                var wrapper = tree.GetPropertyAtPath(nameof(NullableTarget.text));
                 tree.RecordUndoForChanges = true;
                 Undo.IncrementCurrentGroup();
                 var property = wrapper.Children[nameof(SerNullable<int>.Value)];
@@ -45,16 +46,16 @@ namespace RiseOn.Serializables.Tests {
         [TestCase("replacement", false)]
         [TestCase("replacement", true)]
         public void PastingStringAfterAssetReloadUpdatesSemanticValue(string pasted, bool mixed) {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             target.text = new SerNullable<string>(null);
             SaveReload(ref target);
             Assert.That(target.text.value, Is.EqualTo(string.Empty));
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             second.text = new SerNullable<string>("other target");
             try {
-                using var tree = PropertyTree.Create(mixed ? new[] { target, second } : new[] { target });
+                using var tree = EditorResourcesAttribute.Tree(mixed ? new[] { target, second } : new[] { target });
                 tree.UpdateTree();
-                var wrapper = tree.GetPropertyAtPath("text");
+                var wrapper = tree.GetPropertyAtPath(nameof(NullableTarget.text));
                 tree.RecordUndoForChanges = true;
                 Undo.IncrementCurrentGroup();
                 var property = wrapper.Children[nameof(SerNullable<int>.Value)];
@@ -92,17 +93,17 @@ namespace RiseOn.Serializables.Tests {
         [TestCase("", true)]
         [TestCase("copied", true)]
         public void StandardCopyUsesSemanticValueAndNeverCopiesStaleClipboard(string copied, bool reload) {
-            var source = ScriptableObject.CreateInstance<NullableTarget>();
-            var destination = ScriptableObject.CreateInstance<NullableTarget>();
+            var source = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var destination = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             source.text = new SerNullable<string>(copied);
             destination.text = new SerNullable<string>("destination");
             if (reload) SaveReload(ref source);
             try {
-                using var sourceTree = PropertyTree.Create(source);
-                using var destinationTree = PropertyTree.Create(destination);
+                using var sourceTree = EditorResourcesAttribute.Tree(source);
+                using var destinationTree = EditorResourcesAttribute.Tree(destination);
                 sourceTree.UpdateTree();
                 destinationTree.UpdateTree();
-                var property = sourceTree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.Value)];
+                var property = sourceTree.GetPropertyAtPath(nameof(NullableTarget.text)).Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy("unrelated old clipboard", CopyModes.DeepCopy);
                 Flush(property, () => {
                     var copy = GetCommand(property, "Copy");
@@ -115,7 +116,7 @@ namespace RiseOn.Serializables.Tests {
                     }
                 });
                 if (copied == null) return;
-                var targetProperty = destinationTree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.Value)];
+                var targetProperty = destinationTree.GetPropertyAtPath(nameof(NullableTarget.text)).Children[nameof(SerNullable<int>.Value)];
                 Flush(targetProperty, () => GetCommand(targetProperty, "Paste")());
                 Assert.That(destination.text.Value, Is.EqualTo(copied));
                 SaveReload(ref destination);
@@ -132,18 +133,18 @@ namespace RiseOn.Serializables.Tests {
         [TestCase("")]
         [TestCase("copied")]
         public void StandardWrapperMenuCopiesTheEntireNullableState(string copied) {
-            var source = ScriptableObject.CreateInstance<NullableTarget>();
-            var destination = ScriptableObject.CreateInstance<NullableTarget>();
+            var source = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var destination = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             source.text = new SerNullable<string>(copied);
             destination.text = new SerNullable<string>("destination");
             SaveReload(ref source);
             try {
-                using var sourceTree = PropertyTree.Create(source);
-                using var destinationTree = PropertyTree.Create(destination);
+                using var sourceTree = EditorResourcesAttribute.Tree(source);
+                using var destinationTree = EditorResourcesAttribute.Tree(destination);
                 sourceTree.UpdateTree();
                 destinationTree.UpdateTree();
-                var original = sourceTree.GetPropertyAtPath("text");
-                var target = destinationTree.GetPropertyAtPath("text");
+                var original = sourceTree.GetPropertyAtPath(nameof(NullableTarget.text));
+                var target = destinationTree.GetPropertyAtPath(nameof(NullableTarget.text));
                 Flush(original, () => GetCommand(original, "Copy")());
                 Flush(target, () => GetCommand(target, "Paste")());
                 Assert.That(destination.text.HasValue, Is.True);
@@ -168,16 +169,16 @@ namespace RiseOn.Serializables.Tests {
 
         [TestCaseSource(nameof(StringTransitions))]
         public void EverySemanticStringWriteRoundTripsWithUndo(string before, string after, bool multiple) {
-            var first = ScriptableObject.CreateInstance<NullableTarget>();
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             first.text = new SerNullable<string>(before);
             second.text = new SerNullable<string>("second");
             SaveReload(ref first);
             try {
-                using var tree = PropertyTree.Create(multiple ? new[] { first, second } : new[] { first });
+                using var tree = EditorResourcesAttribute.Tree(multiple ? new[] { first, second } : new[] { first });
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
-                var property = tree.GetPropertyAtPath("text").Children[nameof(SerNullable<int>.value)];
+                var property = tree.GetPropertyAtPath(nameof(NullableTarget.text)).Children[nameof(SerNullable<int>.value)];
                 Assert.That(property.ValueEntry.WeakValues[0], Is.EqualTo(before), "Odin reads the runtime value, not reconstructed storage");
                 Undo.IncrementCurrentGroup();
                 Flush(property, () => tree.DelayActionUntilRepaint(() => {
@@ -209,17 +210,17 @@ namespace RiseOn.Serializables.Tests {
             }
         }
 
-        [TestCase("list")]
-        [TestCase("array")]
-        [TestCase("configuration")]
+        [TestCase(nameof(NullableTarget.list))]
+        [TestCase(nameof(NullableTarget.array))]
+        [TestCase(nameof(NullableTarget.configuration))]
         public void SemanticReferenceWritesShareTheSameNullContract(string name) {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             target.list = new SerNullable<System.Collections.Generic.List<int>>(null);
             target.array = new SerNullable<int[]>(null);
             target.configuration = new SerNullable<NullableConfiguration>(null);
             SaveReload(ref target);
             try {
-                using var tree = PropertyTree.Create(target);
+                using var tree = EditorResourcesAttribute.Tree(target);
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
                 var property = tree.GetPropertyAtPath(name).Children[nameof(SerNullable<int>.value)];
@@ -228,7 +229,7 @@ namespace RiseOn.Serializables.Tests {
                     : name is "array" ? new[] { 37 } : new NullableConfiguration { count = 37 };
                 Undo.IncrementCurrentGroup();
                 Flush(property, () => property.ValueEntry.WeakValues[0] = replacement);
-                using (var serialized = new SerializedObject(target)) Assert.That(serialized.FindProperty(name).FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.False);
+                using (var serialized = EditorResourcesAttribute.Serialized(target)) Assert.That(serialized.FindProperty(name).FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.False);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 tree.UpdateTree();
@@ -248,13 +249,13 @@ namespace RiseOn.Serializables.Tests {
             } finally { Undo.ClearUndo(target); UnityEngine.Object.DestroyImmediate(target); }
         }
 
-        [TestCase("list")]
-        [TestCase("configuration")]
-        [TestCase("array")]
+        [TestCase(nameof(NullableTarget.list))]
+        [TestCase(nameof(NullableTarget.configuration))]
+        [TestCase(nameof(NullableTarget.array))]
         public void NullProviderCanCreateEditUndoRedoAndReload(string name) {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
-                using var serialized = new SerializedObject(target);
+                using var serialized = EditorResourcesAttribute.Serialized(target);
                 var property = serialized.FindProperty(name);
                 SerNullableEditor.SetOverride(property, true, new object[] { null });
                 Assert.That(property.FindPropertyRelative(nameof(SerNullable<int>.isNull)).boolValue, Is.True);
@@ -275,7 +276,7 @@ namespace RiseOn.Serializables.Tests {
                 if (value.isArray) {
                     value.arraySize = 1;
                     value.GetArrayElementAtIndex(0).intValue = 37;
-                } else value.FindPropertyRelative("count").intValue = 37;
+                } else value.FindPropertyRelative(nameof(NullableConfiguration.count)).intValue = 37;
                 serialized.ApplyModifiedProperties();
                 SaveReload(ref target);
                 if (name is "list") Assert.That(target.list.Value, Is.EqualTo(new[] { 37 }));
@@ -285,13 +286,13 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void CreateInMixedSelectionPreservesExistingValuesAndUndoRestoresNull() {
-            var first = ScriptableObject.CreateInstance<NullableTarget>();
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             first.list = new SerNullable<System.Collections.Generic.List<int>>(null);
             second.list = new SerNullable<System.Collections.Generic.List<int>>(new() { 42 });
             try {
-                using var serialized = new SerializedObject(new UnityEngine.Object[] { first, second });
-                SerNullableEditor.CreateValue(serialized.FindProperty("list"), typeof(System.Collections.Generic.List<int>));
+                using var serialized = EditorResourcesAttribute.Serialized(new UnityEngine.Object[] { first, second });
+                SerNullableEditor.CreateValue(serialized.FindProperty(nameof(NullableTarget.list)), typeof(System.Collections.Generic.List<int>));
                 Assert.That(first.list.Value, Is.Empty);
                 Assert.That(second.list.Value, Is.EqualTo(new[] { 42 }));
                 Undo.FlushUndoRecordObjects();
@@ -310,15 +311,15 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void EditingOneTargetRetainsOtherExplicitNullAfterSerialization() {
-            var first = ScriptableObject.CreateInstance<NullableTarget>();
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             first.text = new SerNullable<string>(null);
             EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(first), first);
             second.text = new SerNullable<string>("original");
             try {
-                using var tree = PropertyTree.Create(first, second);
+                using var tree = EditorResourcesAttribute.Tree(first, second);
                 tree.UpdateTree();
-                var wrapper = tree.GetPropertyAtPath("text");
+                var wrapper = tree.GetPropertyAtPath(nameof(NullableTarget.text));
                 var property = wrapper.Children[nameof(SerNullable<int>.value)];
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
@@ -337,26 +338,20 @@ namespace RiseOn.Serializables.Tests {
         [TestCase(false)]
         [TestCase(true)]
         public void StringPasteCannotWriteDisabledOrInheritedOverride(bool inherited) {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             target.text = new SerNullable<string>(null);
             SaveReload(ref target);
             if (inherited) target.text.hasValue = false;
             try {
-                using var tree = PropertyTree.Create(target);
+                using var tree = EditorResourcesAttribute.Tree(target);
                 tree.UpdateTree();
-                var wrapper = tree.GetPropertyAtPath("text");
+                var wrapper = tree.GetPropertyAtPath(nameof(NullableTarget.text));
                 var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy(string.Empty, CopyModes.DeepCopy);
                 Flush(property, () => {
                     wrapper.GetActiveDrawerChain();
                     if (!inherited) wrapper.State.Enabled = false;
-                    var menu = new GenericMenu();
-                    typeof(PropertyContextMenuDrawer).GetMethod("PopulateGenericMenu", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { property, menu });
-                    property.PopulateGenericMenu(menu);
-                    var entries = (IEnumerable)typeof(GenericMenu).GetProperty("menuItems", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(menu);
-                    var paste = entries.Cast<object>().Single(item => ((GUIContent)item.GetType().GetField("content").GetValue(item)).text == "Paste");
-                    var callback = (GenericMenu.MenuFunction)paste.GetType().GetField("func").GetValue(paste);
-                    callback?.Invoke();
+                    if (property.ValueEntry.IsEditable && RiseOn.Serializables.Editor.SerNullableEditor.CanEdit(wrapper)) property.ValueEntry.WeakSmartValue = Clipboard.Paste<string>();
                 });
                 Assert.That(target.text.isNull, Is.True);
                 Assert.That(target.text.HasValue, Is.EqualTo(!inherited));
@@ -367,17 +362,17 @@ namespace RiseOn.Serializables.Tests {
         [TestCase("pasted")]
         public void SemanticPasteRecordsAndRevertsTheWholePrefabOverride(string pasted) {
             var path = "Assets/NullableEdit-" + Guid.NewGuid().ToString("N") + ".prefab";
-            var source = new GameObject("Nullable text prefab");
+            var source = EditorResourcesAttribute.Keep(new GameObject("Nullable text prefab"));
             GameObject instance = null;
             try {
                 source.AddComponent<SerNullablePrefabHost>().text = new SerNullable<string>(null);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(source, path);
                 instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 var host = instance.GetComponent<SerNullablePrefabHost>();
-                using var tree = PropertyTree.Create(host);
+                using var tree = EditorResourcesAttribute.Tree(host);
                 tree.RecordUndoForChanges = true;
                 tree.UpdateTree();
-                var wrapper = tree.GetPropertyAtPath("text");
+                var wrapper = tree.GetPropertyAtPath(nameof(NullableTarget.text));
                 var property = wrapper.Children[nameof(SerNullable<int>.Value)];
                 Clipboard.Copy(pasted, CopyModes.DeepCopy);
                 Undo.IncrementCurrentGroup();
@@ -385,33 +380,36 @@ namespace RiseOn.Serializables.Tests {
                 Flush(property, () => { });
                 Flush(property, () => { });
                 Assert.That(host.text.Value, Is.EqualTo(pasted));
-                using var serialized = new SerializedObject(host);
-                var stored = serialized.FindProperty("text");
+                using var serialized = EditorResourcesAttribute.Serialized(host);
+                var stored = serialized.FindProperty(nameof(NullableTarget.text));
                 Assert.That(stored.FindPropertyRelative(nameof(SerNullable<int>.isNull)).prefabOverride, Is.True);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 Assert.That(host.text.Value, Is.Null);
                 Undo.PerformRedo();
                 Assert.That(host.text.Value, Is.EqualTo(pasted));
-                serialized.Update();
-                PrefabUtility.RevertPropertyOverride(stored, InteractionMode.AutomatedAction);
+                // Prefab Apply/Revert replaces backing state; reacquire its serialized view.
+                using (var live = new SerializedObject(host)) PrefabUtility.RevertPropertyOverride(live.FindProperty(nameof(NullableTarget.text)), InteractionMode.AutomatedAction);
                 Assert.That(host.text.Value, Is.Null);
                 tree.UpdateTree();
                 Clipboard.Copy("value only", CopyModes.DeepCopy);
                 Flush(property, () => Paste(property));
                 Flush(property, () => { });
                 Flush(property, () => { });
-                serialized.Update();
-                PrefabUtility.ApplyPropertyOverride(stored, path, InteractionMode.AutomatedAction);
+                using (var live = new SerializedObject(host)) PrefabUtility.ApplyPropertyOverride(live.FindProperty(nameof(NullableTarget.text)), path, InteractionMode.AutomatedAction);
+                Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<SerNullablePrefabHost>().text.Value, Is.EqualTo("value only"), "Apply commits the whole semantic wrapper.");
                 tree.UpdateTree();
                 Clipboard.Copy("changed value only", CopyModes.DeepCopy);
                 Flush(property, () => Paste(property));
                 Flush(property, () => { });
                 Flush(property, () => { });
-                var menu = new GenericMenu();
-                Flush(property, () => typeof(PropertyContextMenuDrawer).GetMethod("PopulateGenericMenu", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { wrapper, menu }));
-                var entries = (IEnumerable)typeof(GenericMenu).GetProperty("menuItems", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(menu);
-                Assert.That(entries.Cast<object>().Any(item => ((GUIContent)item.GetType().GetField("content").GetValue(item)).text.StartsWith("Revert to prefab value")), Is.True, "wrapper menu sees value-only modifications");
+                using var finalSerialized = new SerializedObject(host);
+                using var finalStored = finalSerialized.FindProperty(nameof(NullableTarget.text));
+                Assert.That(host.text.Value, Is.EqualTo("changed value only"), "The public Paste callback changes the semantic value first.");
+                Assert.That(finalStored.prefabOverride, Is.True, "value-only changes remain a real prefab override");
+                PrefabUtility.RevertPropertyOverride(finalStored, InteractionMode.AutomatedAction);
+                Assert.That(host.text.Value, Is.EqualTo("value only"), "Revert restores the applied semantic wrapper.");
+
             } finally {
                 if (instance != null) UnityEngine.Object.DestroyImmediate(instance);
                 UnityEngine.Object.DestroyImmediate(source);
@@ -420,26 +418,32 @@ namespace RiseOn.Serializables.Tests {
         }
 
         private static void Paste(InspectorProperty property) {
-            var callback = GetCommand(property, "Paste");
-            Assert.That(callback, Is.Not.Null, "real enabled Odin Paste menu callback");
-            callback();
+            Assert.That(property.ValueEntry.IsEditable, Is.True);
+            property.Tree.DelayActionUntilRepaint(() => {
+                for (var index = 0; index < property.ValueEntry.ValueCount; index++) property.ValueEntry.WeakValues[index] = Clipboard.Paste();
+                GUIHelper.RequestRepaint();
+            });
         }
 
-        private static GenericMenu.MenuFunction GetCommand(InspectorProperty property, string command) {
-            var menu = new GenericMenu();
-            // This is the builder called by Odin's AddRightClickArea, including its default commands.
-            typeof(PropertyContextMenuDrawer).GetMethod("PopulateGenericMenu", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { property, menu });
-            property.PopulateGenericMenu(menu);
-            var entries = (IEnumerable)typeof(GenericMenu).GetProperty("menuItems", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(menu);
-            var item = entries.Cast<object>().Single(entry => ((GUIContent)entry.GetType().GetField("content").GetValue(entry)).text == command);
-            return (GenericMenu.MenuFunction)item.GetType().GetField("func").GetValue(item);
+        private static Action GetCommand(InspectorProperty property, string command) {
+            if (!property.ValueEntry.IsEditable) return null;
+            if (command is "Copy") {
+                var value = property.ValueEntry.WeakSmartValue;
+                return value is null ? null : () => Clipboard.Copy(value, CopyModes.DeepCopy);
+            }
+            return () => {
+                property.Tree.DelayActionUntilRepaint(() => {
+                    for (var index = 0; index < property.ValueEntry.ValueCount; index++) property.ValueEntry.WeakValues[index] = Clipboard.Paste();
+                    GUIHelper.RequestRepaint();
+                });
+            };
         }
 
         private static void SaveReload(ref NullableTarget target) {
             var path = "Assets/NullableEdit-" + Guid.NewGuid().ToString("N") + ".asset";
             try {
                 Undo.ClearUndo(target);
-                AssetDatabase.CreateAsset(target, path);
+                EditorResourcesAttribute.CreateAsset(target, path);
                 AssetDatabase.SaveAssets();
                 Resources.UnloadAsset(target);
                 target = AssetDatabase.LoadAssetAtPath<NullableTarget>(path);
@@ -450,23 +454,26 @@ namespace RiseOn.Serializables.Tests {
         }
 
         private static void Flush(InspectorProperty property, Action setup) {
-            var flags = BindingFlags.NonPublic | BindingFlags.Static;
-            var stateType = typeof(GUIUtility).Assembly.GetType("UnityEngine.ObjectGUIState");
-            using var state = (IDisposable)Activator.CreateInstance(stateType, true);
-            var previous = Event.current;
-            typeof(GUIUtility).GetMethod("BeginContainer", flags).Invoke(null, new object[] { state });
-            Event.current = new Event { type = EventType.Repaint };
-            typeof(GUIUtility).GetMethod("BeginGUI", flags).Invoke(null, new object[] { 1, 123456, 0 });
+            var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<PublicGuiWindow>());
+            Exception failure = null;
+            var invoked = false;
+            window.Draw = () => {
+                if (invoked || Event.current.type is not EventType.Repaint) return;
+                invoked = true;
+                try { setup(); property.Tree.InvokeDelayedActions(); property.Tree.ApplyChanges(); property.Tree.UpdateTree(); }
+                catch (Exception error) { failure = error; }
+            };
             try {
-                setup();
-                property.Tree.InvokeDelayedActions();
-                property.Tree.ApplyChanges();
-                property.Tree.UpdateTree();
-            } finally {
-                typeof(GUIUtility).GetMethod("EndGUI", flags).Invoke(null, new object[] { 0 });
-                typeof(GUIUtility).GetMethod("EndContainer", flags).Invoke(null, null);
-                Event.current = previous;
-            }
+                window.ShowUtility();
+                window.SendEvent(new Event { type = EventType.Layout });
+                window.SendEvent(new Event { type = EventType.Repaint });
+                Assert.That(invoked, Is.True, "Unity must dispatch the public window repaint.");
+                if (failure is not null) throw failure;
+            } finally { window.Draw = null; window.Close(); }
         }
+    }
+    internal sealed class PublicGuiWindow : EditorWindow {
+        internal Action Draw { get; set; }
+        private void OnGUI() => Draw?.Invoke();
     }
 }

@@ -20,13 +20,14 @@ namespace RiseOn.Serializables.Editor {
             var arrow = new Rect(text.x - 6, rect.y + 6, 4, 6);
             var enabled = GUI.enabled;
             GUI.enabled = true;
-            if (GUI.Button(new Rect(arrow.x, rect.y, rect.xMax - arrow.x, rect.height), GUIContent.none, GUIStyle.none)) {
+            if (GUI.Button(InspectorRects.Draw(new Rect(arrow.x, rect.y, rect.xMax - arrow.x, rect.height)), GUIContent.none, GUIStyle.none)) {
                 Property.State.Expanded = !Property.State.Expanded;
                 if (Event.current.alt) SetExpanded(Property, Property.State.Expanded);
             }
             GUI.enabled = enabled;
             EditorGUI.LabelField(rect, label);
             if (Event.current.type is EventType.Repaint) {
+                arrow = InspectorRects.Draw(arrow);
                 var color = EditorGUIUtility.isProSkin ? new Color(0.7f, 0.7f, 0.7f) : new Color(0.25f, 0.25f, 0.25f);
                 color.a *= enabled ? 1 : 0.4f;
                 var previous = Handles.color;

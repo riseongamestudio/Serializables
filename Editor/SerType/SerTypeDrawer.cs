@@ -59,8 +59,9 @@ namespace RiseOn.Serializables.Editor {
             var serialized = Property.Tree.UnitySerializedObject?.FindProperty(Property.UnityPropertyPath);
             if (serialized != null) label = EditorGUI.BeginProperty(rect, label ?? GUIContent.none, serialized);
             if (label != null) rect = EditorGUI.PrefixLabel(rect, label);
-            var pick = new Rect(rect.xMax - 19, rect.y, 19, rect.height);
-            var field = new Rect(rect.x, rect.y, Mathf.Max(0, rect.width - 19), rect.height);
+            rect = InspectorRects.Whole(rect);
+            var pick = InspectorRects.Draw(new Rect(rect.xMax - 19, rect.y, 19, rect.height));
+            var field = InspectorRects.Draw(new Rect(rect.x, rect.y, Mathf.Max(0, rect.width - 19), rect.height));
             var control = GUIUtility.GetControlID(FocusType.Keyboard, rect);
             var oldMixed = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = mixed;
@@ -103,23 +104,25 @@ namespace RiseOn.Serializables.Editor {
             }
             if (serialized != null) EditorGUI.EndProperty();
 
-            static void Migrate(SerTypeDrawerBase<TValue> context, Type type) {
-                if (!context.ValueEntry.IsEditable) return;
-                context.Property.Tree.DelayActionUntilRepaint(() => {
-                    if (!context.ValueEntry.IsEditable) return;
-                    context.Property.RecordForUndo("Migrate type");
-                    for (var i = 0; i < context.ValueEntry.Values.Count; i++) {
-                        if (SerTypeCatalog.Migrations(context.Identity(context.ValueEntry.Values[i]), context.Contract, context.Policy).Contains(type)) context.ValueEntry.Values[i] = context.Create(type);
-                    }
-                });
-                InternalEditorUtility.RepaintAllViews();
-            }
+
 
             static void Pick(SerTypeDrawerBase<TValue> context, Rect rect) {
                 var choices = new[] { SearchChoice<Type>.None($"None ({(context.Contract == typeof(object) ? "Type" : context.Contract.GetNiceName())})") }
                     .Concat(SerTypeCatalog.Choices(SerTypeCatalog.Candidates(context.Contract, context.Policy), true));
                 ChoiceSearchWindow.Open(rect, "Select type", choices, context.Assign, selected: context.Resolve(context.ValueEntry.SmartValue));
             }
+        }
+
+        internal static void Migrate(SerTypeDrawerBase<TValue> context, Type type) {
+            if (!context.ValueEntry.IsEditable) return;
+            context.Property.Tree.DelayActionUntilRepaint(() => {
+                if (!context.ValueEntry.IsEditable) return;
+                context.Property.RecordForUndo("Migrate type");
+                for (var i = 0; i < context.ValueEntry.Values.Count; i++) {
+                    if (SerTypeCatalog.Migrations(context.Identity(context.ValueEntry.Values[i]), context.Contract, context.Policy).Contains(type)) context.ValueEntry.Values[i] = context.Create(type);
+                }
+            });
+            InternalEditorUtility.RepaintAllViews();
         }
 
         private void Assign(Type type) {

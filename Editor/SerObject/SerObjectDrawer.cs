@@ -43,6 +43,18 @@ namespace RiseOn.Serializables.Editor {
                 HandlePickButton(context, position);
 
                 var newLabel = context.unityValueProp == null ? label : EditorGUI.BeginProperty(position, label, context.unityValueProp);
+                // Control identity must survive Layout's dummy rect and the later input rect.
+                var controlName = $"RiseOn.SerObjectField.{GUIUtility.GetControlID(FocusType.Passive)}";
+                GUI.SetNextControlName(controlName);
+                var evt = Event.current;
+                if (GUI.enabled && context.ValueEntry.IsEditable && GUI.GetNameOfFocusedControl() == controlName && IsPickerActivation(evt)) {
+                    evt.Use();
+                    ObjectSearchWindow.Open(btnRect: position, title: typeof(TValue).Name,
+                        onSelected: node => ApplyNewValue(context, node.Data as TValue), filterType: typeof(TValue),
+                        rootPrefab: context.rootPrefab, allowSceneObjects: context.allowSceneObjects, current: context.ValueEntry.SmartValue.value);
+                    if (context.unityValueProp != null) EditorGUI.EndProperty();
+                    return;
+                }
                 EditorGUI.BeginChangeCheck();
 
                 var newValue = SirenixEditorFields.UnityObjectField(
@@ -55,8 +67,11 @@ namespace RiseOn.Serializables.Editor {
                 if (EditorGUI.EndChangeCheck()) ApplyNewValue(context, newValue as TValue);
                 if (context.unityValueProp != null) EditorGUI.EndProperty();
 
+                static bool IsPickerActivation(Event evt) =>
+                    evt.type is EventType.KeyDown && evt.keyCode is KeyCode.Space or KeyCode.Return or KeyCode.KeypadEnter;
+
                 static void HandlePickButton(SerObjectDrawer<TValue> context, Rect position) {
-                    var buttonRect = new Rect(position.xMax - PickButtonWidth, position.y, PickButtonWidth, position.height);
+                    var buttonRect = InspectorRects.Draw(new Rect(position.xMax - PickButtonWidth, position.y, PickButtonWidth, position.height));
 
                     var evt = Event.current;
                     if (GUI.enabled && context.ValueEntry.IsEditable && evt.type is EventType.MouseDown

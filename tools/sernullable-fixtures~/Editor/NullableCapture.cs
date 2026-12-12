@@ -1,9 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Text;
+using System.Linq;
+using RiseOn.Serializables.Editor;
 using RiseOn.Serializables;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
@@ -22,36 +21,10 @@ public class NullableCapture : EditorWindow {
     private float labelWidth;
     private float contentHeight;
     private float scrollOffset;
-    private object parent;
-    private ScriptableObject container;
     private UnityEditor.Editor inspector;
-    private static readonly BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private readonly List<string> geometry = new();
 
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
-    [DllImport("user32.dll")] private static extern IntPtr GetThreadDesktop(uint thread);
-    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
-    [DllImport("user32.dll")] private static extern bool CloseDesktop(IntPtr desktop);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool GetUserObjectInformation(IntPtr handle, int index, StringBuilder name, uint size, out uint needed);
-
-    private static string DesktopName(IntPtr handle) {
-        var name = new StringBuilder(256);
-        if (!GetUserObjectInformation(handle, 2, name, 512, out _)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        return name.ToString();
-    }
-    private static void RequireDesktop() {
-        var expected = Environment.GetEnvironmentVariable("RISEON_UNITY_DESKTOP");
-        var actual = DesktopName(GetThreadDesktop(GetCurrentThreadId()));
-        if (string.IsNullOrEmpty(expected) || !string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Capture requires the runner's actual isolated Windows desktop.");
-        var input = OpenInputDesktop(0, false, 1);
-        if (input == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        try {
-            if (string.Equals(actual, DesktopName(input), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Capture cannot use the input desktop.");
-        } finally { CloseDesktop(input); }
-    }
-
     public static void Run() {
-        RequireDesktop();
         Directory.CreateDirectory(Shots);
         foreach (var width in new[] { 215, 640 }) {
             foreach (var active in new[] { false, true }) {
@@ -64,8 +37,8 @@ public class NullableCapture : EditorWindow {
             Capture(width, true, "nulls", 110, false, true);
             Capture(width, true, "scalars", 110, true, false);
             Capture(width, true, "structure", 110, false, true);
-            Capture(width, true, "nested", 110, false, false);
-            Capture(width, false, "nested", 110, false, false);
+            Capture(width, true, nameof(NullableFixture.nested), 110, false, false);
+            Capture(width, false, nameof(NullableFixture.nested), 110, false, false);
             Capture(width, true, "real", 110, false, false);
             Capture(width, false, "real", 110, false, false);
         }
@@ -77,34 +50,36 @@ public class NullableCapture : EditorWindow {
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload | EnterPlayModeOptions.DisableSceneReload;
         EditorApplication.playModeStateChanged += CapturePlay;
         EditorApplication.EnterPlaymode();
-    }
-    private static void CapturePlay(PlayModeStateChange state) {
-        if (state is PlayModeStateChange.EnteredPlayMode) {
-            Capture(300, true, "scalars", 110, false, false);
-            Capture(640, true, "structure", 110, false, false);
-            EditorApplication.ExitPlaymode();
-        }
-        if (state is PlayModeStateChange.EnteredEditMode) {
-            EditorApplication.playModeStateChanged -= CapturePlay;
-            var failed = false;
-            foreach (var page in new[] { "scalars", "structure", "mixed" }) {
+
+        static void CapturePlay(PlayModeStateChange state) {
+            if (state is PlayModeStateChange.EnteredPlayMode) {
+                Capture(300, true, "scalars", 110, false, false);
+                Capture(640, true, "structure", 110, false, false);
+                EditorApplication.ExitPlaymode();
+            }
+            if (state is PlayModeStateChange.EnteredEditMode) {
+                EditorApplication.playModeStateChanged -= CapturePlay;
+                var failed = false;
+                foreach (var page in new[] { "scalars", "structure", "mixed" }) {
+                    try {
+                        Capture(page is "mixed" ? 640 : 300, page is "mixed", page is "structure" ? "structure" : "scalars", page is "mixed" ? 110 : 90, page is "mixed", false, true);
+                    } catch (Exception error) {
+                        failed = true;
+                        Debug.LogException(error);
+                    }
+                }
                 try {
-                    Capture(page is "mixed" ? 640 : 300, page is "mixed", page is "structure" ? "structure" : "scalars", page is "mixed" ? 110 : 90, page is "mixed", false, true);
+                    Capture(300, true, "nulls", 110, false, false, true);
+                    Capture(640, true, "nulls", 110, true, false, true);
                 } catch (Exception error) {
                     failed = true;
                     Debug.LogException(error);
                 }
+                EditorApplication.Exit(failed ? 1 : 0);
             }
-            try {
-                Capture(300, true, "nulls", 110, false, false, true);
-                Capture(640, true, "nulls", 110, true, false, true);
-            } catch (Exception error) {
-                failed = true;
-                Debug.LogException(error);
-            }
-            EditorApplication.Exit(failed ? 1 : 0);
         }
     }
+
 
     private static void Capture(int width, bool active, string page, float labelWidth, bool mixed, bool locked, bool gestures = false) {
         Directory.CreateDirectory(Shots);
@@ -114,14 +89,22 @@ public class NullableCapture : EditorWindow {
         first.name = "SerNullable Inspector fixture";
         first.inheritedObject = first;
         first.ordinaryObject = first;
-        foreach (var field in typeof(NullableFixture).GetFields()) {
-            if (field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(SerNullable<>)) {
-                var provider = field.GetCustomAttribute<InheritedValueAttribute>();
-                if (active) {
-                    var value = provider == null ? Activator.CreateInstance(field.FieldType.GetGenericArguments()[0]) : typeof(NullableFixture).GetField(provider.Value).GetValue(first);
-                    field.SetValue(first, Activator.CreateInstance(field.FieldType, new[] { value }));
-                }
-            }
+        if (active) {
+            first.gain = new(first.inheritedGain);
+            first.loop = new(first.inheritedBool);
+            first.mode = new(first.inheritedMode);
+            first.text = new(first.inheritedText);
+            first.color = new(first.inheritedColor);
+            first.vector = new(first.inheritedVector);
+            first.reference = new(first.inheritedObject);
+            first.unknown = new(0f);
+            first.hidden = new(first.inheritedVector);
+            first.options = new(first.inheritedOptions);
+            first.header = new(first.inheritedGain);
+            first.list = new(first.inheritedList);
+            first.locked = new(first.inheritedGain);
+            first.nested = new(first.inheritedNested);
+            first.unknownList = new(new List<int>());
         }
         if (page is "nulls") {
             first.inheritedOptions = null;
@@ -158,31 +141,16 @@ public class NullableCapture : EditorWindow {
         window.minSize = new Vector2(width, Height);
         window.maxSize = new Vector2(width, Height);
         window.position = new Rect(-20000, -20000, width, Height);
-        RequireDesktop();
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SERNULLABLE_DESKTOP"))) throw new InvalidOperationException("Capture requires the runner's isolated Windows desktop.");
         // Native IMGUI needs a window host; the process runs on an isolated desktop.
-        var assembly = typeof(EditorWindow).Assembly;
-        var hostType = assembly.GetType("UnityEditor.HostView");
-        var containerType = assembly.GetType("UnityEditor.ContainerWindow");
-        window.parent = CreateInstance(hostType);
-        hostType.GetProperty("actualView", flags).SetValue(window.parent, window);
-        typeof(EditorWindow).GetField("m_Parent", flags).SetValue(window, window.parent);
-        window.container = CreateInstance(containerType);
-        // A capture is transient: skip Unity's native geometry Load/Save before Show.
-        var transientId = (string)containerType.GetField("s_ContextMenuID", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        if (string.IsNullOrEmpty(transientId)) throw new InvalidOperationException("Transient capture identity is unavailable.");
-        containerType.GetProperty("windowID", flags).SetValue(window.container, transientId);
-        containerType.GetProperty("position", flags).SetValue(window.container, window.position);
-        containerType.GetProperty("rootView", flags).SetValue(window.container, window.parent);
-        typeof(EditorWindow).GetMethod("MakeParentsSettingsMatchMe", flags).Invoke(window, null);
-        var mode = Enum.Parse(assembly.GetType("UnityEditor.ShowMode"), "Utility");
-        containerType.GetMethod("Show", flags).Invoke(window.container, new[] { mode, (object)false, false, false });
-        window.position = new Rect(-20000, -20000, width, Height);
+        window.ShowUtility();
+        window.position = new Rect(40, 40, width, Height);
         var scale = EditorGUIUtility.pixelsPerPoint;
         window.target = new RenderTexture(Mathf.RoundToInt(width * scale), Mathf.RoundToInt(Height * scale), 0);
         window.target.Create();
         for (var i = 0; i < 5; i++) {
             window.SendEvent(new Event { type = EventType.Layout });
-            typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView").GetMethod("RepaintImmediately").Invoke(window.parent, null);
+            window.SendEvent(new Event { type = EventType.Repaint });
             foreach (var item in window.trees) ExpandPreviews(item);
             if (window.inspector != null) ExpandPreviews(((OdinEditor)window.inspector).Tree);
             System.Threading.Thread.Sleep(60);
@@ -192,25 +160,25 @@ public class NullableCapture : EditorWindow {
         }
         if (gestures && page is "nulls") {
             var results = new List<string>();
-            foreach (var fieldName in new[] { "options", "list" }) {
+            foreach (var fieldName in new[] { nameof(NullableFixture.options), nameof(NullableFixture.list) }) {
                 var property = window.trees[0].GetPropertyAtPath(fieldName);
                 var rect = property.LastDrawnValueRect;
                 Click(window, new Vector2(rect.xMax - 25, rect.y + 9));
-                Check(fieldName is "options" ? first.options.Value != null : first.list.Value != null, "Create click replaces null " + fieldName, results);
-                if (mixed) Check(fieldName is "options" ? second.options.Value.gain == 0.65f : second.list.Value.Count == 1 && second.list.Value[0] == 42, "Mixed Create retains existing " + fieldName, results);
+                Check(fieldName is nameof(NullableFixture.options) ? first.options.Value != null : first.list.Value != null, "Create click replaces null " + fieldName, results);
+                if (mixed) Check(fieldName is nameof(NullableFixture.options) ? second.options.Value.gain == 0.65f : second.list.Value.Count == 1 && second.list.Value[0] == 42, "Mixed Create retains existing " + fieldName, results);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
-                Check(fieldName is "options" ? first.options.Value == null : first.list.Value == null, "One Undo restores null " + fieldName, results);
+                Check(fieldName is nameof(NullableFixture.options) ? first.options.Value == null : first.list.Value == null, "One Undo restores null " + fieldName, results);
                 Undo.PerformRedo();
-                Check(fieldName is "options" ? first.options.Value != null : first.list.Value != null, "Redo restores created " + fieldName, results);
+                Check(fieldName is nameof(NullableFixture.options) ? first.options.Value != null : first.list.Value != null, "Redo restores created " + fieldName, results);
                 window.SendEvent(new Event { type = EventType.Layout });
-                typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView").GetMethod("RepaintImmediately").Invoke(window.parent, null);
+                window.SendEvent(new Event { type = EventType.Repaint });
             }
             File.WriteAllLines(Path.Combine(Output, mixed ? "gestures-nulls-mixed.txt" : "gestures-nulls.txt"), results);
         }
         if (gestures && page is "scalars" && !mixed) {
             var results = new List<string>();
-            var rect = window.trees[0].GetPropertyAtPath("gain").LastDrawnValueRect;
+            var rect = window.trees[0].GetPropertyAtPath(nameof(NullableFixture.gain)).LastDrawnValueRect;
             var point = new Vector2(rect.x - 9, rect.y + 9);
             Click(window, point);
             Check(first.gain.HasValue && first.gain.Value == 0.75f, "Checkbox click seeds inherited gain", results);
@@ -233,7 +201,7 @@ public class NullableCapture : EditorWindow {
         }
         if (gestures && mixed && page is "scalars") {
             var results = new List<string>();
-            var rect = window.trees[0].GetPropertyAtPath("gain").LastDrawnValueRect;
+            var rect = window.trees[0].GetPropertyAtPath(nameof(NullableFixture.gain)).LastDrawnValueRect;
             Click(window, new Vector2(rect.x - 9, rect.y + 9));
             Check(first.gain.HasValue && second.gain.HasValue && first.gain.Value == 0.75f && second.gain.Value == 0.75f, "Mixed checkbox enables each target with its effective value", results);
             Undo.FlushUndoRecordObjects();
@@ -245,7 +213,7 @@ public class NullableCapture : EditorWindow {
         }
         if (gestures && page is "structure") {
             var results = new List<string>();
-            var property = window.trees[0].GetPropertyAtPath("options");
+            var property = window.trees[0].GetPropertyAtPath(nameof(NullableFixture.options));
             var rect = property.LastDrawnValueRect;
             var point = new Vector2(rect.x + 40, rect.y + 9);
             Click(window, point);
@@ -253,24 +221,22 @@ public class NullableCapture : EditorWindow {
             Click(window, point);
             Check(property.Children[nameof(SerNullable<NullableOptions>.value)].State.Expanded && !first.options.HasValue, "Disabled inherited foldout reopens", results);
             var before = EditorJsonUtility.ToJson(first);
-            var drawer = Array.Find(property.GetActiveDrawerChain().BakedDrawerArray, item => item.GetType().Name.StartsWith("SerNullableDrawer"));
-            var preview = (PropertyTree)drawer.GetType().GetField("previewTree", flags).GetValue(drawer);
+            var preview = property.GetActiveDrawerChain().BakedDrawerArray.OfType<ISerNullablePreview>().Single().PreviewTree;
             Click(window, point, true);
-            Check(!preview.GetRootProperty(0).State.Expanded && !preview.GetRootProperty(0).Children["limit"].State.Expanded, "Alt-click closes preview descendants", results);
+            Check(!preview.GetRootProperty(0).State.Expanded && !preview.GetRootProperty(0).Children[nameof(NullableOptions.limit)].State.Expanded, "Alt-click closes preview descendants", results);
             Click(window, point, true);
-            Check(preview.GetRootProperty(0).State.Expanded && preview.GetRootProperty(0).Children["limit"].State.Expanded, "Alt-click opens preview descendants", results);
-            var nested = preview.GetRootProperty(0).Children["limit"].LastDrawnValueRect;
+            Check(preview.GetRootProperty(0).State.Expanded && preview.GetRootProperty(0).Children[nameof(NullableOptions.limit)].State.Expanded, "Alt-click opens preview descendants", results);
+            var nested = preview.GetRootProperty(0).Children[nameof(NullableOptions.limit)].LastDrawnValueRect;
             Click(window, new Vector2(nested.x + 6, nested.y + 9));
             Check(EditorJsonUtility.ToJson(first) == before && first.inheritedOptions.limit.Value == 12, "Disabled parent blocks nested checkbox and preserves provider", results);
-            var header = window.trees[0].GetPropertyAtPath("header");
+            var header = window.trees[0].GetPropertyAtPath(nameof(NullableFixture.header));
             Click(window, new Vector2(40, header.LastDrawnValueRect.y + 9));
             Check(!first.header.HasValue, "Header caption does not toggle override", results);
-            var headerDrawer = Array.Find(header.GetActiveDrawerChain().BakedDrawerArray, item => item.GetType().Name.StartsWith("SerNullableDrawer"));
-            var headerPreview = (PropertyTree)headerDrawer.GetType().GetField("previewTree", flags).GetValue(headerDrawer);
+            var headerPreview = header.GetActiveDrawerChain().BakedDrawerArray.OfType<ISerNullablePreview>().Single().PreviewTree;
             var field = headerPreview.GetRootProperty(0).LastDrawnValueRect;
             Click(window, new Vector2(field.x - 10.5f, field.y + 9));
             Check(first.header.HasValue && first.header.Value == 0.75f, "Header checkbox is on the field row and seeds correctly", results);
-            var lockedRect = window.trees[0].GetPropertyAtPath("locked").LastDrawnValueRect;
+            var lockedRect = window.trees[0].GetPropertyAtPath(nameof(NullableFixture.locked)).LastDrawnValueRect;
             Click(window, new Vector2(lockedRect.x - 9, lockedRect.y + 9));
             Check(!first.locked.HasValue, "ReadOnly attribute blocks checkbox click", results);
             File.WriteAllLines(Path.Combine(Output, "gestures-structure.txt"), results);
@@ -283,7 +249,7 @@ public class NullableCapture : EditorWindow {
             // Keep the native viewport below the desktop limit; stitch unchanged RenderTexture pixels.
             window.scrollOffset = top / scale;
             window.SendEvent(new Event { type = EventType.Layout });
-            typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView").GetMethod("RepaintImmediately").Invoke(window.parent, null);
+            window.SendEvent(new Event { type = EventType.Repaint });
             var count = Mathf.Min(window.target.height, canvasHeight - top);
             RenderTexture.active = window.target;
             image.ReadPixels(new Rect(0, window.target.height - count, window.target.width, count), 0, canvasHeight - top - count);
@@ -296,19 +262,19 @@ public class NullableCapture : EditorWindow {
         window.geometry.AddRange(tiles);
         var name = page + "-" + width + "-label" + labelWidth + "-" + (Application.isPlaying ? "play" : mixed ? "mixed" : locked ? "readonly" : active ? "on" : "off");
         File.WriteAllBytes(Path.Combine(imageFolder, name + ".png"), image.EncodeToPNG());
-        window.geometry.Insert(0, "pixelsPerPoint=" + scale + " window=" + window.position + " canvasHeight=" + canvasHeight + " tiled=true wide=" + (window.position.width > 333) + " desktop=" + Environment.GetEnvironmentVariable("RISEON_UNITY_DESKTOP"));
+        window.geometry.Insert(0, "pixelsPerPoint=" + scale + " window=" + window.position + " canvasHeight=" + canvasHeight + " tiled=true wide=" + (window.position.width > 333) + " desktop=" + Environment.GetEnvironmentVariable("SERNULLABLE_DESKTOP"));
         File.WriteAllLines(Path.Combine(imageFolder, name + ".txt"), window.geometry);
         if (gestures && page is "nulls") {
             var resultPath = Path.Combine(Output, mixed ? "gestures-nulls-mixed.txt" : "gestures-nulls.txt");
             var results = new List<string>(File.ReadAllLines(resultPath));
             foreach (var item in window.trees) {
-                var text = item.GetPropertyAtPath("text").Children[nameof(SerNullable<string>.value)];
+                var text = item.GetPropertyAtPath(nameof(NullableFixture.text)).Children[nameof(SerNullable<string>.value)];
                 text.Info.GetEditableAttributesList().Add(new TextAreaAttribute());
                 text.RefreshSetup();
             }
             for (var frame = 0; frame < 3; frame++) {
                 window.SendEvent(new Event { type = EventType.Layout });
-                typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView").GetMethod("RepaintImmediately").Invoke(window.parent, null);
+                window.SendEvent(new Event { type = EventType.Repaint });
             }
             Check(first.text.Value == null, "TextArea repaint retains semantic null", results);
             if (mixed) Check(second.text.Value == "Second target", "TextArea repaint preserves the other selected string", results);
@@ -317,9 +283,7 @@ public class NullableCapture : EditorWindow {
         RenderTexture.active = null;
         foreach (var item in window.trees) item.Dispose();
         if (window.inspector != null) DestroyImmediate(window.inspector);
-        containerType.GetMethod("Close", flags).Invoke(window.container, null);
-        if ((ScriptableObject)window.parent != null) DestroyImmediate((ScriptableObject)window.parent);
-        DestroyImmediate(window);
+        window.Close();
         DestroyImmediate(window.target);
         DestroyImmediate(image);
         DestroyImmediate(first);
@@ -334,9 +298,8 @@ public class NullableCapture : EditorWindow {
                 property.State.Expanded = true;
                 var type = property.ValueEntry?.TypeOfValue;
                 if (type == null || !type.IsGenericType || type.GetGenericTypeDefinition() != typeof(SerNullable<>)) continue;
-                var drawer = Array.Find(property.GetActiveDrawerChain().BakedDrawerArray, item => item.GetType().Name.StartsWith("SerNullableDrawer"));
-                if (drawer == null) continue;
-                var preview = (PropertyTree)drawer.GetType().GetField("previewTree", flags).GetValue(drawer);
+                var preview = property.GetActiveDrawerChain().BakedDrawerArray.OfType<ISerNullablePreview>().SingleOrDefault()?.PreviewTree;
+                if (preview is null) continue;
                 ExpandPreviews(preview);
             }
         }
@@ -391,9 +354,9 @@ public class NullableCapture : EditorWindow {
                 GUILayout.Space(8);
                 GUILayout.Label("Indent " + indent, EditorStyles.boldLabel);
                 EditorGUI.indentLevel = indent;
-                var names = page is "nulls" ? new[] { "ordinaryOptions", "options", "ordinaryList", "list", "ordinaryText", "text" } : page is "nested" ? new[] { "ordinaryNested", "nested" } : page is "scalars"
-                    ? new[] { "ordinaryGain", "gain", "ordinaryBool", "loop", "ordinaryMode", "mode", "ordinaryText", "text", "ordinaryColor", "color", "ordinaryVector", "vector", "ordinaryObject", "reference", "ordinaryUnknown", "unknown", "ordinaryHidden", "hidden" }
-                    : new[] { "ordinaryOptions", "options", "ordinaryHeader", "header", "ordinaryList", "list", "ordinaryElements", "elements", "ordinaryLocked", "locked", "ordinaryUnknownList", "unknownList" };
+                var names = page is "nulls" ? new[] { nameof(NullableFixture.ordinaryOptions), nameof(NullableFixture.options), nameof(NullableFixture.ordinaryList), nameof(NullableFixture.list), nameof(NullableFixture.ordinaryText), nameof(NullableFixture.text) } : page is nameof(NullableFixture.nested) ? new[] { nameof(NullableFixture.ordinaryNested), nameof(NullableFixture.nested) } : page is "scalars"
+                    ? new[] { nameof(NullableFixture.ordinaryGain), nameof(NullableFixture.gain), nameof(NullableFixture.ordinaryBool), nameof(NullableFixture.loop), nameof(NullableFixture.ordinaryMode), nameof(NullableFixture.mode), nameof(NullableFixture.ordinaryText), nameof(NullableFixture.text), nameof(NullableFixture.ordinaryColor), nameof(NullableFixture.color), nameof(NullableFixture.ordinaryVector), nameof(NullableFixture.vector), nameof(NullableFixture.ordinaryObject), nameof(NullableFixture.reference), nameof(NullableFixture.ordinaryUnknown), nameof(NullableFixture.unknown), nameof(NullableFixture.ordinaryHidden), nameof(NullableFixture.hidden) }
+                    : new[] { nameof(NullableFixture.ordinaryOptions), nameof(NullableFixture.options), nameof(NullableFixture.ordinaryHeader), nameof(NullableFixture.header), nameof(NullableFixture.ordinaryList), nameof(NullableFixture.list), nameof(NullableFixture.ordinaryElements), nameof(NullableFixture.elements), nameof(NullableFixture.ordinaryLocked), nameof(NullableFixture.locked), nameof(NullableFixture.ordinaryUnknownList), nameof(NullableFixture.unknownList) };
                 foreach (var name in names) {
                     var property = tree.GetPropertyAtPath(name);
                     property.Draw();

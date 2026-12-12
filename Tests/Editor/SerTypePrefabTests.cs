@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Serializables.Tests {
+    [EditorResources]
     public class SerTypePrefabTests {
         private string folder;
         private SerializationMode mode;
@@ -96,7 +97,7 @@ namespace RiseOn.Serializables.Tests {
 
         [Test] public void NestedPrefabAndRepeatedTargetsStayIndependent() {
             var child = CreateBase(new SerType("String", "System", "WrongAssembly"));
-            var outer = new GameObject("Outer");
+            var outer = EditorResourcesAttribute.Keep(new GameObject("Outer"));
             SceneManager.MoveGameObjectToScene(outer, scene);
             for (var i = 0; i < 2; i++) {
                 var nested = (GameObject)PrefabUtility.InstantiatePrefab(child, scene);
@@ -121,7 +122,7 @@ namespace RiseOn.Serializables.Tests {
         }
 
         private GameObject CreateBase(SerType selected, params SerType[] values) {
-            var source = new GameObject("Base");
+            var source = EditorResourcesAttribute.Keep(new GameObject("Base"));
             SceneManager.MoveGameObjectToScene(source, scene);
             var host = source.AddComponent<SerTypePrefabHost>();
             host.selected = selected;

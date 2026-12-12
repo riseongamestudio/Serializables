@@ -1,5 +1,6 @@
 """Exercise the default and capture-only caller with no inherited desktop marker."""
 import importlib.util
+import ast
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,22 @@ from unittest.mock import patch
 
 
 class CaptureCallerTests(unittest.TestCase):
+    def test_launchers_preserve_reviewed_test_sources_and_use_public_apis(self):
+        tools = Path(__file__).parent
+        for name in ('test_sertype.py', 'test_sernullable.py', 'test_reference_policy.py'):
+            text = (tools / name).read_text(encoding='utf-8-sig')
+            with self.subTest(launcher=name):
+                self.assertNotIn('Get' + 'Field', text)
+                self.assertNotIn('Non' + 'Public', text)
+                self.assertNotIn('metadata_' + 'test', text)
+                self.assertNotIn('original.replace', text)
+                self.assertIn('from riseon.unity_process import run_unity', text)
+                tree = ast.parse(text)
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                        if node.func.attr in ('write_text', 'write_bytes', 'open'):
+                            self.assertNotIn('Tests', ast.unparse(node.func.value), 'launcher writes tests')
+
     def test_default_and_capture_only_dispatch_to_the_shared_launcher(self):
         path = Path(__file__).with_name('test_sernullable.py')
         spec = importlib.util.spec_from_file_location('capture_caller', path)
@@ -38,6 +55,9 @@ class CaptureCallerTests(unittest.TestCase):
                         metadata.write_bytes((path.parents[1] / 'Tests/Editor/SerTypeTests.cs').read_bytes())
 
                 def launch(unity, flags, log, timeout, *, env, cwd):
+                    copied = output / 'Serializables/Tests/Editor/SerTypeTests.cs'
+                    if copied.exists():
+                        self.assertEqual(copied.read_bytes(), (path.parents[1] / 'Tests/Editor/SerTypeTests.cs').read_bytes())
                     calls.append(list(flags))
                     self.assertEqual(env['SERNULLABLE_OUTPUT'], str(output))
                     self.assertEqual(env['SERNULLABLE_SHOTS'], str(output / 'shots'))

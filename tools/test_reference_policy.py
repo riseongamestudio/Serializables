@@ -31,7 +31,6 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
     shutil.copytree(args.odin, assets / 'Plugins/Sirenix', dirs_exist_ok=True)
     fixtures = repo / 'tools/fixtures~'
-    shutil.copy2(fixtures / 'TransientPickerFixture.cs', assets / 'Editor/TransientPickerFixture.cs')
     shutil.copy2(fixtures / 'PolicyTarget.cs', assets / 'PolicyTarget.cs')
     shutil.copy2(fixtures / 'ReferencePolicyProbe.cs', assets / 'Editor/ReferencePolicyProbe.cs')
     if not (settings / 'ProjectSettings.asset').exists():

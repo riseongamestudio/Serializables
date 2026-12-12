@@ -21,13 +21,13 @@ namespace RiseOn.Serializables.Editor {
             var types = new HashSet<Type>();
             foreach (var path in paths) {
                 var package = path.StartsWith("Packages/", StringComparison.Ordinal) ? PackageInfo.FindForAssetPath(path) : null;
-                var physical = package == null ? path : Path.Combine(package.resolvedPath, path[(package.assetPath.Length + 1)..]);
+                var physical = package is null ? path : Path.Combine(package.resolvedPath, path[(package.assetPath.Length + 1)..]);
                 using var reader = new StreamReader(physical);
                 var header = new char[5];
-                if (reader.Read(header, 0, header.Length) != header.Length || new string(header) != "%YAML") continue;
+                if (reader.Read(header, 0, header.Length) != header.Length || new string(header) is not "%YAML") continue;
                 var yaml = reader.ReadToEnd();
                 foreach (var value in Scan(yaml).Concat(ScanOverrides(yaml))) {
-                    if (value.Type != null && SerTypeCatalog.IsPlayerType(value.Type)) types.Add(value.Type);
+                    if (value.Type is not null && SerTypeCatalog.IsPlayerType(value.Type)) types.Add(value.Type);
                 }
             }
             var output = Path.GetFullPath("Library/SerType/link.xml");
@@ -45,7 +45,7 @@ namespace RiseOn.Serializables.Editor {
                     new XElement("type", new XAttribute("fullname", type.FullName.Replace('+', '/')), new XAttribute("preserve", "all"))))))).ToString();
 
             static void Add(Type type, HashSet<Type> preserved) {
-                if (type == null || type.IsGenericParameter) return;
+                if (type is null || type.IsGenericParameter) return;
                 if (type.HasElementType) { Add(type.GetElementType(), preserved); return; }
                 if (type.IsGenericType && !type.IsGenericTypeDefinition) {
                     Add(type.GetGenericTypeDefinition(), preserved);
@@ -60,23 +60,23 @@ namespace RiseOn.Serializables.Editor {
             var fields = new Dictionary<string, string>(StringComparer.Ordinal);
             var indent = -1;
             for (var i = 0; i < lines.Length; i++) {
-                var match = Regex.Match(lines[i], $@"^(?<prefix> *(?:- )?)(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)}):(?: |$)(?<value>.*)$");
+                var match = Regex.Match(lines[i], $@"^(?<prefix> *(?:- )?)(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)}|{nameof(SerType.typeShape)}):(?: |$)(?<value>.*)$");
                 var currentIndent = match.Success ? match.Groups["prefix"].Length : lines[i].TakeWhile(character => character is ' ').Count();
-                if (match.Success) {
-                    var key = match.Groups["key"].Value;
-                    if (currentIndent != indent || fields.ContainsKey(key)) fields.Clear();
-                    indent = currentIndent;
-                    var scalar = match.Groups["value"].Value;
-                    while (i + 1 < lines.Length && lines[i + 1].Length > 0 && lines[i + 1].TakeWhile(character => character is ' ').Count() > indent) {
-                        scalar += " " + lines[++i].Trim();
-                    }
-                    fields[key] = Scalar(scalar);
-                    if (fields.Count is 3) {
-                        yield return new SerType(fields[nameof(SerType.localName)], fields[nameof(SerType.namespaceName)], fields[nameof(SerType.assemblyName)]);
-                        fields.Clear();
-                    }
-                } else if (!string.IsNullOrWhiteSpace(lines[i]) && currentIndent <= indent) fields.Clear();
+                var key = match.Groups["key"].Value;
+                if (fields.Count is > 0 && (match.Success ? currentIndent != indent || fields.ContainsKey(key) : !string.IsNullOrWhiteSpace(lines[i]) && currentIndent <= indent)) {
+                    if (Identity(fields) is { } previous) yield return previous;
+                    fields.Clear();
+                }
+                if (!match.Success) continue;
+                indent = currentIndent;
+                var scalar = match.Groups["value"].Value;
+                while (i + 1 < lines.Length && lines[i + 1].Length is > 0 && lines[i + 1].TakeWhile(character => character is ' ').Count() > indent) scalar += " " + lines[++i].Trim();
+                fields[key] = Scalar(scalar);
             }
+            if (Identity(fields) is { } last) yield return last;
+
+            static SerType? Identity(Dictionary<string, string> fields) => fields.ContainsKey(nameof(SerType.localName)) && fields.ContainsKey(nameof(SerType.namespaceName)) && fields.ContainsKey(nameof(SerType.assemblyName))
+                ? new SerType(fields[nameof(SerType.localName)], fields[nameof(SerType.namespaceName)], fields[nameof(SerType.assemblyName)], fields.GetValueOrDefault(nameof(SerType.typeShape))) : null;
         }
 
         // Read inherited values from persistent prefab assets, without opening scenes or instantiating scripts.
@@ -89,14 +89,14 @@ namespace RiseOn.Serializables.Editor {
                 if (changes.Length is 0) continue;
                 var sourcePath = AssetDatabase.GUIDToAssetPath(source.Groups["guid"].Value);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath);
-                if (prefab == null) throw new BuildFailedException($"SerType cannot read prefab source '{sourcePath}'.");
+                if (prefab is null) throw new BuildFailedException($"SerType cannot read prefab source '{sourcePath}'.");
                 var components = prefab.GetComponentsInChildren<MonoBehaviour>(true);
                 foreach (var target in changes.GroupBy(change => (change.Guid, change.Id))) {
                     var targetPath = AssetDatabase.GUIDToAssetPath(target.Key.Guid);
                     foreach (var component in components) {
-                        if (component == null) continue;
+                        if (component is null) continue;
                         var original = sourcePath == targetPath ? component : PrefabUtility.GetCorrespondingObjectFromSourceAtPath(component, targetPath);
-                        if (original == null || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original, out var guid, out long id) || guid != target.Key.Guid || id != target.Key.Id) continue;
+                        if (original is null || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original, out var guid, out long id) || guid != target.Key.Guid || id != target.Key.Id) continue;
                         using var serialized = new SerializedObject(component);
                         foreach (var field in target.GroupBy(change => change.Path)) {
                             var parent = serialized.FindProperty(field.Key);
@@ -108,10 +108,11 @@ namespace RiseOn.Serializables.Editor {
                                 values[nameof(SerType.localName)] = local.stringValue;
                                 values[nameof(SerType.namespaceName)] = space.stringValue;
                                 values[nameof(SerType.assemblyName)] = assembly.stringValue;
+                                values[nameof(SerType.typeShape)] = parent.FindPropertyRelative(nameof(SerType.typeShape))?.stringValue;
                             }
                             foreach (var change in field) values[change.Key] = change.Value;
                             // New list elements have no inherited property and must supply all three strings.
-                            if (values.Count is 3) yield return new SerType(values[nameof(SerType.localName)], values[nameof(SerType.namespaceName)], values[nameof(SerType.assemblyName)]);
+                            if (values.ContainsKey(nameof(SerType.localName)) && values.ContainsKey(nameof(SerType.namespaceName)) && values.ContainsKey(nameof(SerType.assemblyName))) yield return new SerType(values[nameof(SerType.localName)], values[nameof(SerType.namespaceName)], values[nameof(SerType.assemblyName)], values.GetValueOrDefault(nameof(SerType.typeShape)));
                         }
                     }
                 }
@@ -122,7 +123,7 @@ namespace RiseOn.Serializables.Editor {
                 for (var i = 0; i + 2 < lines.Length; i++) {
                     var target = Regex.Match(lines[i], @"^    - target: \{fileID: (?<id>-?\d+), guid: (?<guid>[a-f0-9]+), type: \d+\}$");
                     if (!target.Success || !lines[i + 1].StartsWith("      propertyPath: ", StringComparison.Ordinal) || !lines[i + 2].StartsWith("      value:", StringComparison.Ordinal)) continue;
-                    var path = Regex.Match(Scalar(lines[i + 1][20..]), $@"^(?<path>.+)\.(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)})$");
+                    var path = Regex.Match(Scalar(lines[i + 1][20..]), $@"^(?<path>.+)\.(?<key>{nameof(SerType.localName)}|{nameof(SerType.namespaceName)}|{nameof(SerType.assemblyName)}|{nameof(SerType.typeShape)})$");
                     if (!path.Success) continue;
                     var value = lines[i + 2][12..];
                     i += 2;

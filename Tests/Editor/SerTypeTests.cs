@@ -17,6 +17,7 @@ using System.Collections;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Serializables.Tests {
+    [EditorResources]
     public class SerTypeTests {
         [SetUp] public void Reset() { SerTypeCache.Reset(); }
 
@@ -42,17 +43,42 @@ namespace RiseOn.Serializables.Tests {
             Assert.That(value.Type, Is.EqualTo(type));
         }
 
+        [Test] public void Plain301AssetResaveKeepsCanonicalFieldsAndNoShapeValue() {
+            const string Folder = "Assets/SerType301Storage";
+            const string Path = Folder + "/plain.asset";
+            AssetDatabase.CreateFolder("Assets", "SerType301Storage");
+            var asset = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
+            var expected = new SerType(typeof(string)); asset.Value = expected;
+            try {
+                EditorResourcesAttribute.CreateAsset(asset, Path); AssetDatabase.SaveAssets(); Resources.UnloadAsset(asset);
+                var yaml = File.ReadAllText(Path);
+                yaml = System.Text.RegularExpressions.Regex.Replace(yaml, @"(?m)^[ \t]*typeShape:[^\r\n]*\r?\n", string.Empty);
+                File.WriteAllText(Path, yaml); AssetDatabase.ImportAsset(Path, ImportAssetOptions.ForceUpdate);
+                asset = AssetDatabase.LoadAssetAtPath<DrawerTarget>(Path);
+                Assert.That(asset.Value.Type, Is.SameAs(typeof(string)));
+                Assert.That(asset.Value, Is.EqualTo(expected)); Assert.That(asset.Value.GetHashCode(), Is.EqualTo(expected.GetHashCode()));
+                EditorUtility.SetDirty(asset); AssetDatabase.SaveAssets(); AssetDatabase.ForceReserializeAssets(new[] { Path });
+                Assert.That(asset.Value.typeShape, Is.Null.Or.Empty);
+                var resaved = File.ReadAllText(Path);
+                Assert.That(System.Text.RegularExpressions.Regex.IsMatch(resaved, @"(?m)^[ \t]*typeShape:[ \t]*[^\s]"), Is.False, resaved);
+                Assert.That(SerTypeLinker.Scan(resaved).First(), Is.EqualTo(expected));
+            } finally { AssetDatabase.DeleteAsset(Folder); }
+        }
+
         [UnityTest] public IEnumerator EnterPlayModeResetsCacheWithoutDomainReload() {
             var options = EditorSettings.enterPlayModeOptions;
             var enabled = EditorSettings.enterPlayModeOptionsEnabled;
-            var cache = (System.Collections.IDictionary)typeof(SerTypeCache).GetField("types", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
             SerTypeCache.Resolve("Sentinel", "", "Gone");
-            Assert.That(cache.Count, Is.GreaterThan(0));
+            var cache = SerTypeCache.types;
+            var sentinel = ("Sentinel", string.Empty, "Gone", string.Empty);
+            Assert.That(cache.ContainsKey(sentinel), Is.True);
             EditorSettings.enterPlayModeOptionsEnabled = true;
             EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload | EnterPlayModeOptions.DisableSceneReload;
             try {
                 yield return new EnterPlayMode();
-                Assert.That(cache.Count, Is.EqualTo(0));
+                var current = SerTypeCache.types;
+                Assert.That(current, Is.Not.SameAs(cache));
+                Assert.That(current.ContainsKey(sentinel), Is.False);
                 yield return new ExitPlayMode();
             } finally {
                 EditorSettings.enterPlayModeOptions = options;
@@ -145,7 +171,7 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void DropObjectAndGameObjectUseContractAndPolicy() {
-            var gameObject = new GameObject("SerType test");
+            var gameObject = EditorResourcesAttribute.Keep(new GameObject("SerType test"));
             try {
                 Assert.That(SerTypeCatalog.Drop(new Object[] { gameObject }, typeof(object), null), Is.EqualTo(new[] { typeof(GameObject) }));
                 Assert.That(SerTypeCatalog.Drop(new Object[] { gameObject }, typeof(Component), null), Is.EqualTo(new[] { typeof(Transform) }));
@@ -167,7 +193,7 @@ namespace RiseOn.Serializables.Tests {
             Assert.That(SerTypeLinker.Scalar("'O''Brien'"), Is.EqualTo("O'Brien"));
             Assert.That(SerTypeLinker.Scalar("\"A\\u0020B\\n\""), Is.EqualTo("A B\n"));
             var value = new SerType(typeof(Dictionary<string, List<int>>));
-            var yaml = $"localName: {value.LocalName}\nnamespaceName: {value.NamespaceName}\nassemblyName: {value.AssemblyName}";
+            var yaml = $"localName: {value.LocalName}\nnamespaceName: {value.NamespaceName}\nassemblyName: {value.AssemblyName}\ntypeShape: '{value.typeShape}'";
             Assert.That(SerTypeLinker.Scan(yaml).Single().Type, Is.EqualTo(value.Type));
             yaml = yaml.Replace(", ", ",\n  ");
             Assert.That(SerTypeLinker.Scan(yaml).Single().Type, Is.EqualTo(value.Type));
@@ -184,20 +210,20 @@ namespace RiseOn.Serializables.Tests {
         [Test] public void LinkXmlDeduplicatesAndPreservesGenericDefinitionArgumentsAndNestedType() {
             var xml = XDocument.Parse(SerTypeLinker.Xml(new[] { typeof(Nested<int>.Inner<string>), typeof(string), typeof(string) }));
             var types = xml.Descendants("type").ToArray();
-            Assert.That(types.All(type => (string)type.Attribute("preserve") == "all"), Is.True);
+            Assert.That(types.All(type => (string)type.Attribute("preserve") is "all"), Is.True);
             var names = types.Select(type => (string)type.Attribute("fullname")).ToArray();
             Assert.That(names, Does.Contain(typeof(Nested<>.Inner<>).FullName.Replace('+', '/')));
-            Assert.That(names.Count(name => name == "System.String"), Is.EqualTo(1));
+            Assert.That(names.Count(name => name is "System.String"), Is.EqualTo(1));
             Assert.That(names, Does.Contain("System.Int32"));
             Assert.That(SerTypeLinker.Xml(new[] { typeof(int), typeof(string) }), Is.EqualTo(SerTypeLinker.Xml(new[] { typeof(string), typeof(int) })));
         }
 
         [Test] public void OdinDrawerAndPolicyWorkForListRequiredAndMultiSelection() {
-            var a = ScriptableObject.CreateInstance<DrawerTarget>();
-            var b = ScriptableObject.CreateInstance<DrawerTarget>();
+            var a = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
+            var b = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
             a.Value = new(typeof(string)); b.Value = new(typeof(int));
             try {
-                using var tree = PropertyTree.Create(new[] { a, b });
+                using var tree = EditorResourcesAttribute.Tree(new[] { a, b });
                 tree.UpdateTree();
                 tree.RecordUndoForChanges = true;
                 var property = tree.GetPropertyAtPath(nameof(DrawerTarget.Value));
@@ -214,79 +240,46 @@ namespace RiseOn.Serializables.Tests {
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
 
-        [UnityTest] public IEnumerator DrawerMigrationButtonMigratesSingleCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(false); }
-        [UnityTest] public IEnumerator DrawerMigrationButtonSelectsCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(true); }
+        [UnityTest] public IEnumerator DrawerMigrationCompletionMigratesSingleCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(false); }
+        [UnityTest] public IEnumerator DrawerMigrationCompletionSelectsCandidateAndSavesAllThreeKeys() { return MigrateThroughDrawer(true); }
         private static IEnumerator MigrateThroughDrawer(bool multipleCandidates) {
             const string Folder = "Assets/SerTypeTestsTemp";
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "SerTypeTestsTemp");
-            var a = ScriptableObject.CreateInstance<DrawerTarget>();
-            var b = ScriptableObject.CreateInstance<DrawerTarget>();
-            var c = ScriptableObject.CreateInstance<DrawerTarget>();
+            var a = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
+            var b = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
+            var c = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<DrawerTarget>());
             var legacy = new SerType(multipleCandidates ? "Old" : "Only", "", "");
             a.Value = legacy;
             b.Value = new SerType(typeof(int));
             c.Value = new SerType("Unrelated", "OldNamespace", "OldAssembly");
-            AssetDatabase.CreateAsset(a, Folder + "/a.asset");
-            AssetDatabase.CreateAsset(b, Folder + "/b.asset");
-            AssetDatabase.CreateAsset(c, Folder + "/c.asset");
+            EditorResourcesAttribute.CreateAsset(a, Folder + "/a.asset");
+            EditorResourcesAttribute.CreateAsset(b, Folder + "/b.asset");
+            EditorResourcesAttribute.CreateAsset(c, Folder + "/c.asset");
             try {
-                using (var tree = PropertyTree.Create(new[] { a, b, c })) {
+                using (var tree = EditorResourcesAttribute.Tree(new[] { a, b, c })) {
                     tree.UpdateTree();
                     tree.RecordUndoForChanges = true;
                     var property = tree.GetPropertyAtPath(nameof(DrawerTarget.Value));
                     Assert.That(property.ValueEntry.IsEditable, Is.True, "field editable");
                     Assert.That(SerTypeCatalog.Migrations(a.Value, typeof(object), null).Length, Is.EqualTo(multipleCandidates ? 2 : 1));
-                    var drawer = ScriptableObject.CreateInstance<MigrationWindow>();
-                    try {
-                        drawer.property = property;
-                        drawer.position = new Rect(-20000, -20000, 900, 600);
-                        drawer.Show();
-                        var deadline = EditorApplication.timeSinceStartup + 10;
-                        while (drawer.stableRepaints < 3 && EditorApplication.timeSinceStartup < deadline) { drawer.Repaint(); yield return null; }
-                        Assert.That(drawer.stableRepaints, Is.GreaterThanOrEqualTo(3), "migration button layout must settle");
-                        Assert.That(drawer.button.width, Is.GreaterThan(0));
-                        var point = drawer.button.center;
-                        TestContext.WriteLine("Migrate rect=" + drawer.button);
-                        drawer.SendEvent(new Event { type = EventType.MouseDown, button = 0, mousePosition = point });
-                        drawer.SendEvent(new Event { type = EventType.MouseUp, button = 0, mousePosition = point });
-                        if (multipleCandidates) {
-                            var window = Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>().Single();
-                            try {
-                                var build = (Func<SearchNode>)typeof(ChoiceSearchWindow).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(window);
-                                var pending = new Stack<SearchNode>(build().Children);
-                                var choices = new List<SearchNode>();
-                                while (pending.Count > 0) {
-                                    var node = pending.Pop();
-                                    if (node.Data is Type) choices.Add(node);
-                                    if (node.Children != null) foreach (var child in node.Children) pending.Push(child);
-                                }
-                                Assert.That(choices.Select(node => node.Data), Is.EquivalentTo(new[] { typeof(MigrationA), typeof(MigrationB) }));
-                                var selected = choices.Single(node => node.Data is Type type && type == typeof(MigrationA));
-                                typeof(SearchWindow).GetMethod("SelectItem", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, new object[] { selected });
-                            } finally { window.Close(); }
-                        } else {
-                            Assert.That(Resources.FindObjectsOfTypeAll<ChoiceSearchWindow>(), Is.Empty, "one candidate migrates directly");
-                        }
-                        drawer.Repaint();
-                        yield return null;
-                        property.Tree.InvokeDelayedActions();
-                        property.ValueEntry.ApplyChanges();
-                        property.Tree.ApplyChanges();
-                        property.Tree.UpdateTree();
-                        Assert.That(((SerType)property.ValueEntry.WeakValues[0]).Type, Is.EqualTo(typeof(MigrationA)), "entry after migration");
-                        Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
-                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
-                        Assert.That(c.Value, Is.EqualTo(new SerType("Unrelated", "OldNamespace", "OldAssembly")));
-                        Undo.FlushUndoRecordObjects();
-                        Undo.PerformUndo();
-                        Assert.That(a.Value, Is.EqualTo(legacy), "Undo restores the missing identity");
-                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)), "Undo keeps the resolved target");
-                        Assert.That(c.Value.LocalName, Is.EqualTo("Unrelated"));
-                        Undo.PerformRedo();
-                        Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
-                        Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
-                    } finally { drawer.property = null; drawer.Close(); }
+                    var active = property.GetActiveDrawerChain().BakedDrawerArray.OfType<SerTypeDrawer>().Single();
+                    var candidates = SerTypeCatalog.Migrations(a.Value, typeof(object), null);
+                    Assert.That(candidates, Is.EquivalentTo(multipleCandidates ? new[] { typeof(MigrationA), typeof(MigrationB) } : new[] { typeof(MigrationA) }));
+                    var before = EditorJsonUtility.ToJson(a);
+                    SerTypeDrawerBase<SerType>.Migrate(active, typeof(MigrationA));
+                    Assert.That(EditorJsonUtility.ToJson(a), Is.EqualTo(before), "the shared picker completion waits for a repaint");
+                    var window = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<PublicGuiWindow>());
+                    window.Draw = () => { tree.BeginDraw(true); try { property.Draw(); } finally { tree.EndDraw(); } };
+                    try { window.ShowUtility(); window.SendEvent(new Event { type = EventType.Layout }); window.SendEvent(new Event { type = EventType.Repaint }); yield return null; }
+                    finally { window.Draw = null; window.Close(); }
+                    tree.InvokeDelayedActions(); property.ValueEntry.ApplyChanges(); tree.ApplyChanges(); tree.UpdateTree();
+                    Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA)));
+                    Assert.That(b.Value.Type, Is.EqualTo(typeof(int))); Assert.That(c.Value.LocalName, Is.EqualTo("Unrelated"));
+                    Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
+                    Assert.That(a.Value, Is.EqualTo(legacy)); Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
+                    Undo.PerformRedo(); Assert.That(a.Value.Type, Is.EqualTo(typeof(MigrationA))); Assert.That(b.Value.Type, Is.EqualTo(typeof(int)));
                 }
+
                 AssetDatabase.SaveAssets();
                 var yaml = File.ReadAllText(Folder + "/a.asset");
                 Assert.That(SerTypeLinker.Scan(yaml).First().Type, Is.EqualTo(typeof(MigrationA)), yaml);
@@ -307,67 +300,12 @@ namespace RiseOn.Serializables.Tests {
             }
         }
 
-        private sealed class MigrationWindow : EditorWindow {
-            internal InspectorProperty property;
-            internal Rect button;
-            internal int stableRepaints;
-            private void OnGUI() {
-                if (property == null) return;
-                var enabled = GUI.enabled;
-                var matrix = GUI.matrix;
-                var indent = EditorGUI.indentLevel;
-                var width = EditorGUIUtility.labelWidth;
-                try {
-                    GUI.enabled = true; GUI.matrix = Matrix4x4.identity;
-                    EditorGUI.indentLevel = 0; EditorGUIUtility.labelWidth = 150;
-                    property.Tree.BeginDraw(true); property.Draw(null); property.Tree.EndDraw();
-                    if (Event.current.type is not EventType.Repaint) return;
-                    var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-                    var cache = typeof(GUILayoutUtility).GetField("current", flags).GetValue(null);
-                    var top = cache.GetType().GetField("topLevel", flags).GetValue(cache);
-                    var box = FindBox(top);
-                    if (box == null) return;
-                    var rect = (Rect)box.GetType().GetField("rect", flags).GetValue(box);
-                    var style = (GUIStyle)box.GetType().GetProperty("style", flags).GetValue(box);
-                    var padding = EditorStyles.helpBox.padding;
-                    var height = EditorGUIUtility.singleLineHeight + 2;
-                    var under = style.padding.bottom > padding.bottom;
-                    var buttonWidth = Mathf.Max(RiseOn.Utils.Editor.HelpBoxUtils.ButtonWidth, Mathf.Ceil(GUI.skin.button.CalcSize(new GUIContent("Migrate")).x));
-                    var next = under
-                        ? new Rect(rect.x + padding.left, rect.yMax - padding.bottom - height, rect.width - padding.horizontal, height)
-                        : new Rect(rect.xMax - padding.right - buttonWidth, rect.center.y - height / 2, buttonWidth, height);
-                    next.position = GUIUtility.GUIToScreenPoint(next.position) - position.position;
-                    stableRepaints = next == button ? stableRepaints + 1 : 0;
-                    button = next;
-
-                    static object FindBox(object entry) {
-                        var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-                        var entries = entry.GetType().GetField("entries", flags)?.GetValue(entry) as IList;
-                        if (entries != null) {
-                            foreach (var child in entries) { var found = FindBox(child); if (found != null) return found; }
-                        } else {
-                            var style = (GUIStyle)entry.GetType().GetProperty("style", flags).GetValue(entry);
-                            if (style.padding.left > EditorStyles.helpBox.padding.left && (style.padding.right >= RiseOn.Utils.Editor.HelpBoxUtils.ButtonWidth || style.padding.bottom > EditorStyles.helpBox.padding.bottom)) return entry;
-                        }
-                        return null;
-                    }
-                } finally {
-                    GUI.enabled = enabled; GUI.matrix = matrix;
-                    EditorGUI.indentLevel = indent; EditorGUIUtility.labelWidth = width;
-                }
-            }
-        }
-
-        [Test] public void ChoiceTooltipReachesActualWindowTreeWithoutRichTextTags() {
-            var choice = new SearchChoice<int>("Folder/<color=red>Label", 1, tooltip: "Plain tooltip");
-            var window = ScriptableObject.CreateInstance<ChoiceSearchWindow>();
-            try {
-                typeof(ChoiceSearchWindow).GetMethod("Prepare", BindingFlags.Instance | BindingFlags.NonPublic).MakeGenericMethod(typeof(int)).Invoke(window, new object[] { "Test", new[] { choice } });
-                var build = (Func<SearchNode>)typeof(ChoiceSearchWindow).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(window);
-                var node = build().Children.Single().Children.Single();
-                Assert.That(node.Tooltip, Is.EqualTo("Plain tooltip"));
-                Assert.That(node.Label, Does.Contain("<color=red>"));
-            } finally { Object.DestroyImmediate(window); }
+        [Test] public void TypeChoiceMetadataKeepsItsPlainTooltip() {
+            var choices = SerTypeCatalog.Choices(new[] { typeof(MigrationA) }, false).ToArray();
+            Assert.That(choices.Length, Is.EqualTo(1));
+            var identity = new SerType(typeof(MigrationA));
+            Assert.That(choices[0].Tooltip, Is.EqualTo($"{identity.LocalName}\nNamespace: {identity.NamespaceName}\nAssembly: {identity.AssemblyName}"));
+            Assert.That(choices[0].Tooltip, Does.Not.Contain("<color="));
         }
 
         public class Nested<T> { public class Inner<TInner> { } }

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace RiseOn.Serializables.Editor {
     internal static class SerNullableEditor {
         internal static Rect GetCheckboxRect(Rect field, int indent) {
-            return new Rect(field.x + indent * 15 - 15, field.y + 1, 9, EditorGUIUtility.singleLineHeight);
+            return InspectorRects.Whole(new Rect(field.x + indent * 15 - 15, field.y + 1, 9, EditorGUIUtility.singleLineHeight));
         }
 
         internal static float GetElementLabelWidth(float configuredWidth, float textWidth, int indent) {

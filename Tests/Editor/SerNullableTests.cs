@@ -10,6 +10,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Serializables.Tests {
+    [EditorResources]
     public class SerNullableTests {
         [TestCase(0)]
         [TestCase(1)]
@@ -61,8 +62,8 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void ExplicitNullSurvivesUnityStringReconstruction() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
-            var copy = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var copy = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
                 target.text = new SerNullable<string>(null);
                 EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(target), copy);
@@ -73,11 +74,11 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void InheritedListIsCopiedIntoUnityStorage() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             var inherited = new List<int> { 2, 4, 8 };
             try {
-                using var serialized = new SerializedObject(target);
-                SerNullableEditor.SetOverride(serialized.FindProperty("list"), true, new object[] { inherited });
+                using var serialized = EditorResourcesAttribute.Serialized(target);
+                SerNullableEditor.SetOverride(serialized.FindProperty(nameof(NullableTarget.list)), true, new object[] { inherited });
                 Assert.That(target.list.Value, Is.EqualTo(inherited));
                 target.list.Value[0] = 99;
                 Assert.That(inherited[0], Is.EqualTo(2));
@@ -85,11 +86,11 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void InheritedClassIsCopiedAndNullOverrideSurvivesRoundTrip() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             var configuration = new NullableConfiguration { count = 5, limits = new List<int> { 7 } };
             try {
-                using var serialized = new SerializedObject(target);
-                var property = serialized.FindProperty("configuration");
+                using var serialized = EditorResourcesAttribute.Serialized(target);
+                var property = serialized.FindProperty(nameof(NullableTarget.configuration));
                 SerNullableEditor.SetOverride(property, true, new object[] { configuration });
                 Assert.That(target.configuration.Value.count, Is.EqualTo(5));
                 target.configuration.Value.limits[0] = 99;
@@ -109,8 +110,8 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void UnityJsonRoundTripRetainsDisabledValueAndInitialization() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
-            var copy = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var copy = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
                 target.gain = new SerNullable<float>(0.2f) { hasValue = false };
                 target.vector = new SerNullable<Vector3>(new Vector3(1, 2, 3));
@@ -130,10 +131,10 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void FirstEnableInheritsAndReenableRetainsEditedZeroAcrossReload() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
-                using var serialized = new SerializedObject(target);
-                var property = serialized.FindProperty("gain");
+                using var serialized = EditorResourcesAttribute.Serialized(target);
+                var property = serialized.FindProperty(nameof(NullableTarget.gain));
                 SerNullableEditor.SetOverride(property, true, new object[] { 0.75f });
                 Assert.That(target.gain.Value, Is.EqualTo(0.75f));
                 property.FindPropertyRelative(nameof(SerNullable<int>.value)).floatValue = 0;
@@ -148,10 +149,10 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void EachToggleIsOneUndoAndRedoRestoresBothStateAndSeed() {
-            var target = ScriptableObject.CreateInstance<NullableTarget>();
+            var target = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
-                using var serialized = new SerializedObject(target);
-                var property = serialized.FindProperty("gain");
+                using var serialized = EditorResourcesAttribute.Serialized(target);
+                var property = serialized.FindProperty(nameof(NullableTarget.gain));
                 SerNullableEditor.SetOverride(property, true, new object[] { 0.75f });
                 Undo.FlushUndoRecordObjects();
                 SerNullableEditor.SetOverride(property, false, null);
@@ -167,11 +168,11 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void MultiObjectEnableUsesEachInheritedValueAndRetainsExistingOverride() {
-            var first = ScriptableObject.CreateInstance<NullableTarget>();
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
-                using var serialized = new SerializedObject(new Object[] { first, second });
-                var property = serialized.FindProperty("gain");
+                using var serialized = EditorResourcesAttribute.Serialized(new Object[] { first, second });
+                var property = serialized.FindProperty(nameof(NullableTarget.gain));
                 SerNullableEditor.SetOverride(property, true, new object[] { 0.1f, 0.9f });
                 Assert.That(first.gain.Value, Is.EqualTo(0.1f));
                 Assert.That(second.gain.Value, Is.EqualTo(0.9f));
@@ -183,13 +184,13 @@ namespace RiseOn.Serializables.Tests {
         }
 
         [Test] public void ProviderResolvesEachSelectedOwner() {
-            var first = ScriptableObject.CreateInstance<NullableTarget>();
-            var second = ScriptableObject.CreateInstance<NullableTarget>();
+            var first = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
+            var second = EditorResourcesAttribute.Keep(ScriptableObject.CreateInstance<NullableTarget>());
             try {
                 first.inherited = 0.2f;
                 second.inherited = 0.8f;
-                using var tree = PropertyTree.Create(first, second);
-                var property = tree.GetPropertyAtPath("gain");
+                using var tree = EditorResourcesAttribute.Tree(first, second);
+                var property = tree.GetPropertyAtPath(nameof(NullableTarget.gain));
                 var attribute = property.GetAttribute<InheritedValueAttribute>();
                 var resolver = ValueResolver.Get<float>(property, attribute.Value);
                 Assert.That(resolver.HasError, Is.False);

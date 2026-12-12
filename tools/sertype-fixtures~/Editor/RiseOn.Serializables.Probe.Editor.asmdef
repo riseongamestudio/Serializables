@@ -1,0 +1,15 @@
+{
+  "name": "RiseOn.Serializables.Probe.Editor",
+  "references": [
+    "RiseOn.Serializables",
+    "RiseOn.Serializables.ProbeTypes",
+    "RiseOn.Serializables.Probe.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "rootNamespace": "RiseOn.Serializables.Probe.Editor"
+}

@@ -6,7 +6,8 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Serializables.Editor {
-    internal sealed class SerNullableDrawer<T> : OdinValueDrawer<SerNullable<T>>, IDisposable {
+    internal interface ISerNullablePreview { PropertyTree PreviewTree { get; } }
+    internal sealed class SerNullableDrawer<T> : OdinValueDrawer<SerNullable<T>>, IDisposable, ISerNullablePreview {
         private sealed class Preview {
             public T value;
         }
@@ -14,6 +15,7 @@ namespace RiseOn.Serializables.Editor {
         private ValueResolver<T> inherited;
         private ValueResolver<string> source;
         private PropertyTree previewTree;
+        PropertyTree ISerNullablePreview.PreviewTree => previewTree;
         private Preview[] previews;
         private InspectorProperty valueProperty;
         private static GUIStyle checkboxStyle;
@@ -59,7 +61,7 @@ namespace RiseOn.Serializables.Editor {
 
             GUILayout.BeginVertical();
             var start = GUILayoutUtility.GetRect(0, 0);
-            var checkbox = SerNullableEditor.GetCheckboxRect(start, EditorGUI.indentLevel);
+            var checkbox = InspectorRects.Draw(SerNullableEditor.GetCheckboxRect(start, EditorGUI.indentLevel));
             var wasMixed = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = mixed;
             using (new EditorGUI.DisabledScope(!canEdit)) {
@@ -68,12 +70,12 @@ namespace RiseOn.Serializables.Editor {
                 EditorGUI.indentLevel = 0;
                 var next = GUI.Toggle(checkbox, active, new GUIContent(string.Empty, tooltip), GUIStyle.none);
                 if (Event.current.type is EventType.Repaint) {
-                    var glyph = new Rect(checkbox.x, checkbox.y + 3, 11, 12);
+                    var glyph = InspectorRects.Draw(new Rect(checkbox.x, checkbox.y + 3, 11, 12));
                     // Unity's toggle glyph exceeds its rect; shrink only its paint to clear the foldout lane.
                     var matrix = GUI.matrix;
                     GUIUtility.ScaleAroundPivot(new Vector2(0.8f, 0.8f), new Vector2(glyph.x, glyph.center.y));
                     checkboxStyle.Draw(glyph, GUIContent.none, false, false, active && !mixed, false);
-                    if (mixed) EditorGUI.DrawRect(new Rect(glyph.x + 3, glyph.y + 5, 6, 2), GUI.enabled ? new Color(0.8f, 0.8f, 0.8f) : new Color(0.4f, 0.4f, 0.4f));
+                    if (mixed) EditorGUI.DrawRect(InspectorRects.Draw(new Rect(glyph.x + 3, glyph.y + 5, 6, 2)), GUI.enabled ? new Color(0.8f, 0.8f, 0.8f) : new Color(0.4f, 0.4f, 0.4f));
                     GUI.matrix = matrix;
                 }
                 EditorGUI.indentLevel = indent;
@@ -100,8 +102,8 @@ namespace RiseOn.Serializables.Editor {
                         var row = EditorGUILayout.GetControlRect();
                         var field = EditorGUI.PrefixLabel(row, content ?? GUIContent.none);
                         var button = new Rect(Mathf.Max(field.x, field.xMax - 45), field.y, Mathf.Min(45, field.width), field.height);
-                        GUI.Label(new Rect(field.x, field.y, Mathf.Max(0, button.x - field.x - 4), field.height), nullCount == ValueEntry.ValueCount ? "Null" : "—");
-                        if (GUI.Button(button, new GUIContent("Create", "Create values for null overrides in the selection."))) {
+                        GUI.Label(InspectorRects.Draw(new Rect(field.x, field.y, Mathf.Max(0, button.x - field.x - 4), field.height)), nullCount == ValueEntry.ValueCount ? "Null" : "—");
+                        if (GUI.Button(InspectorRects.Draw(button), new GUIContent("Create", "Create values for null overrides in the selection."))) {
                             SerNullableEditor.CreateValue(property, typeof(T));
                             Property.Tree.UpdateTree();
                         }

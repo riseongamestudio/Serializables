@@ -68,7 +68,7 @@ namespace RiseOn.Serializables.Editor {
             static Rect SearchRect(Rect value) {
                 var height = EditorStyles.toolbarSearchField.fixedHeight;
                 if (height <= 0 || height >= value.height) return value;
-                return new Rect(value.x, value.y + (value.height - height) / 2, value.width, height);
+                return InspectorRects.Draw(new Rect(value.x, value.y + (value.height - height) / 2, value.width, height));
             }
 
             static void SyncEnumKey(EnumMapDrawer<TEnumMap, TKey, TValue> context) {

@@ -45,8 +45,8 @@ namespace RiseOn.Serializables.Editor {
 
             var rowRect     = EditorGUILayout.GetControlRect();
             var labelWidth  = label == null ? FoldoutWidth : EditorGUIUtility.labelWidth;
-            var foldoutRect = new Rect(rowRect.x, rowRect.y, labelWidth, rowRect.height);
-            var valueRect   = new Rect(rowRect.x + labelWidth, rowRect.y, rowRect.width - labelWidth, rowRect.height);
+            var foldoutRect = InspectorRects.Draw(new Rect(rowRect.x, rowRect.y, labelWidth, rowRect.height));
+            var valueRect = InspectorRects.Draw(new Rect(rowRect.x + labelWidth, rowRect.y, rowRect.width - labelWidth, rowRect.height));
 
             Property.State.Expanded = SirenixEditorGUI.Foldout(foldoutRect, Property.State.Expanded, fieldLabel);
 

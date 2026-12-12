@@ -1,293 +1,244 @@
-# Lịch sử thay đổi
+# Changelog
 
-Mọi thay đổi đáng kể của `com.riseon.serializables` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+All notable changes to com.riseon.serializables are documented here.
 
-## [Unreleased]
+## [3.0.2] - 2026-12-12
+
+### Fixed
+- SerType resolves exact assembly and type identities, including generic, array, byref and pointer shapes, without assembly-qualified string construction.
+- Cache replacement is atomic and whole-record integrity checks cover every persisted field and cross-field invariant. Damaged records are rejected and rebuilt by the owning path.
+
+### Dependencies
+- Utils 6.1.3.
+
+Values of constructed types saved in the 3.0.1 format are not read by 3.0.2. The owner decision is that no stored values exist, so 3.0.2 provides no compatibility shim.
 
 ## [3.0.1] - 2026-12-07
 
-### Thay đổi
+### Changed
 
-- Người kiểm chạy hai ca migration drawer trong EditorWindow ngoài màn hình, chờ layout ổn định và bấm tâm rect nút Migrate thực; giữ kiểm multi-selection, Undo/Redo và tải lại từ đĩa trong suite tổng.
+- Reviewers run the two drawer migration cases in an off-screen EditorWindow, wait for layout to settle and click the center of the actual Migrate button rectangle; the full suite retains multi-selection, Undo/Redo and disk-reload checks.
 
-- Dev đọc mục 3.0.0 như lịch sử bản đã phát hành để áp dụng hướng dẫn cấu hình converter JSON.
+- Developers read section 3.0.0 as released history when applying its JSON converter configuration instructions.
 
 ## [3.0.0] - 2026-12-07
 
-### Thay đổi
+### Changed
 
-- Dev dùng Newtonsoft đăng ký `SerRefJsonConverter<TValue>` và
-  `EnumMapJsonConverter<TMap, TKey, TValue>` trong `JsonSerializerSettings.Converters`
-  cho cả đọc và ghi; converter không còn tự gắn vào SerRef/EnumMap khi cài Newtonsoft.
-  Dev truyền factory `() => new MyMap(...)` cho từng kiểu map cụ thể; factory phải
-  trả instance mới, khác null, đúng kiểu TMap. Lớp kế thừa không cần constructor rỗng.
-- Dev nâng từ 2.x giữ cùng converter settings ở mọi nơi lưu/đọc JSON để giữ dạng
-  giá trị trần của SerRef và mảng entry của EnumMap; xem ví dụ ở README từng kiểu.
-  Dữ liệu Unity và dạng JSON có converter giữ nguyên. SerMoment vẫn tự gắn converter.
-- Người bảo trì chạy bộ JsonTests khi có package Newtonsoft để kiểm round-trip,
-  alias/số enum, null, factory và dữ liệu lỗi; nhánh tạo SerRef/map dùng constructor
-  có kiểu thay cho Activator hoặc tìm constructor lúc chạy.
+- Developers using Newtonsoft register `SerRefJsonConverter<TValue>` and `EnumMapJsonConverter<TMap, TKey, TValue>` in `JsonSerializerSettings.Converters` for both reading and writing; installing Newtonsoft no longer attaches converters automatically to SerRef/EnumMap. Supply a factory `() => new MyMap(...)` for each concrete map type; it must return a new, non-null instance of the exact TMap type. Derived classes need no parameterless constructor.
 
-- Dev cài dependency tối thiểu đã kiểm cùng pack: `com.riseon.utils` 5.1.1.
+- When upgrading from 2.x, use the same converter settings everywhere JSON is saved or read to retain SerRef's bare-value representation and EnumMap's entry array; see each type's README examples. Unity data and JSON using converters remain unchanged. SerMoment still attaches its converter automatically.
+
+- Maintainers run JsonTests when the Newtonsoft package is installed to check round trips, enum aliases/numbers, nulls, factories and malformed data; SerRef/map creation uses typed constructors instead of Activator or runtime constructor lookup.
+
+- Developers install the minimum dependency verified with the pack: `com.riseon.utils` 5.1.1.
 
 ## [2.3.1] - 2026-12-05
 
-### Sửa
+### Fixed
 
-- Người bảo trì drawer và linker dùng `nameof` để compiler kiểm tên member;
-  serialized key và dữ liệu hiện có giữ nguyên. Helper migration và chọn type
-  nằm trong luồng vẽ Inspector; test kích nút và lựa chọn migration của drawer.
-- Người bảo trì test và fixture dùng PascalCase cho hằng cục bộ.
+- Drawer and linker maintainers use `nameof` so the compiler checks member names; serialized keys and existing data remain unchanged. Migration and type-selection helpers live in the Inspector drawing flow; tests activate the drawer's migration button and choices.
 
-### Nâng cấp
+- Test and fixture maintainers use PascalCase for local constants.
 
-- Dev dùng Utils từ **4.2.0** theo dependency mới; API Serializables không đổi,
-  không cần chuyển dữ liệu asset.
+### Upgrading
+
+- Developers use Utils **4.2.0** or later under the new dependency; the Serializables API is unchanged and asset data needs no migration.
 
 ## [2.3.0] - 2026-12-05
 
-### Thêm
+### Added
 
-- Dev dùng `SerNullable<T>` để serialize override tùy chọn cho struct, reference
-  type và collection Unity hỗ trợ; API phân biệt trống với override null, hỗ trợ
-  fallback, equality và chuyển với nullable struct qua helper có ràng buộc kiểu.
-- Người sửa Inspector dùng checkbox, preview kế thừa cùng tooltip nguồn từ
-  `[InheritedValue]`; lần bật đầu sao chép nguồn, bật lại giữ override cũ. Drawer
-  hỗ trợ foldout, list, lồng tầng, HideLabel, multi-edit, Undo và prefab revert.
-  Play và scope chỉ đọc khóa cả checkbox; provider lỗi được báo tại field.
+- Developers use `SerNullable<T>` to serialize optional overrides for structs, reference types and collections supported by Unity; the API distinguishes absence from an explicit null override and supports fallback, equality and nullable-struct conversions through type-constrained helpers.
 
-### Sửa lỗi
+- Inspector users get a checkbox, inherited preview and source tooltip from `[InheritedValue]`; first enabling copies the source, and re-enabling preserves the old override. The drawer supports foldouts, lists, nesting, HideLabel, multi-edit, Undo and prefab revert. Play mode and read-only scopes also disable the checkbox; provider errors appear at the field.
 
-- Odin đọc/ghi giá trị ngữ nghĩa của mọi `SerNullable<T>` qua cùng một accessor;
-  menu string dùng Copy/Paste chuẩn của Odin. Copy string null bị khóa, menu
-  trên nhãn sao chép được cả override null. Repaint giữ nguyên null tường minh.
-- Người sửa Inspector Paste vào string override null nhận đúng giá trị ở runtime;
-  gồm chuỗi rỗng sau asset reload ở chọn đơn/multi-edit. Một Undo/Redo giữ đồng
-  bộ giá trị và trạng thái null của toàn bộ selection.
-- Người sửa Inspector tạo class/list/array từ override null bằng `Create`, gồm
-  lựa chọn nhiều object có cả null và giá trị; Undo khôi phục trạng thái null.
+### Fixed
 
-### Nâng cấp
+- Odin reads and writes the semantic value of every `SerNullable<T>` through one accessor; string menus use Odin's standard Copy/Paste. Copying a null string is disabled, while the label menu can copy an explicit null override. Repaint preserves explicit null.
 
-- Dev nâng lên 2.3.0 để dùng API bổ sung; field key và GUID hiện có giữ nguyên.
+- Pasting into a null string override gives the correct runtime value, including empty strings after asset reload in single and multi-edit selections. One Undo/Redo keeps values and null states synchronized across the entire selection.
+
+- Inspector users create classes/lists/arrays from a null override with `Create`, including multi-object selections containing both nulls and values; Undo restores the null state.
+
+### Upgrading
+
+- Developers upgrade to 2.3.0 for the additional API; existing field keys and GUIDs remain unchanged.
 
 ## [2.2.0] - 2026-12-04
 
-### Thêm
+### Added
 
-- `SerType` và `SerType<T>` lưu định danh kiểu chính xác, cache cả kết quả missing,
-  giữ nguyên dữ liệu khi refactor và hỗ trợ generic, equality cùng chuyển sang SerType.
-- Inspector có ô value gọn, picker theo namespace, tooltip riêng, ping/mở script,
-  drop object hoặc `.cs`, `[Required]`, multi-edit và Undo. Kiểu Editor có cảnh báo
-  khi bản build không thể resolve; policy lọc kiểu dùng chung với SerRef.
-- `[SerTypeMigrateFrom]` cung cấp migration chủ động từ tên cũ, chọn đích khi có
-  nhiều khai báo phù hợp và giữ các target không khớp trong multi-edit.
-- Build IL2CPP giữ kiểu chỉ được tham chiếu qua SerType trong asset YAML thuộc
-  Assets/Packages bằng linker processor. Asset binary và kiểu chỉ gán bằng code
-  cần dev tự bảo toàn theo hướng dẫn SerType.
+- `SerType` and `SerType<T>` store exact type identities, cache missing results, preserve data through refactors and support generics, equality and conversion to SerType.
 
-### Sửa
+- The Inspector provides a compact value field, namespace picker, dedicated tooltip, ping/open-script actions, object or `.cs` drops, `[Required]`, multi-edit and Undo. Editor types show a warning when they cannot resolve in a build; type-filtering policy is shared with SerRef.
 
-- Bảo toàn kiểu SerType được đổi trên prefab variant, nested prefab và scene
-  instance, gồm giá trị kế thừa qua nhiều tầng và phần tử list.
+- `[SerTypeMigrateFrom]` provides explicit migration from old names, a target choice when several declarations match, and preservation of unmatched targets during multi-edit.
 
-### Nâng cấp
+- The linker processor preserves types referenced only through SerType in YAML assets under Assets/Packages in IL2CPP builds. Developers must preserve binary assets and types assigned only by code themselves, following the SerType guide.
 
-- Thay đổi bổ sung dùng minor **2.2.0**; không đổi field key hay GUID hiện có.
-  Phát hành Utils **4.1.0** có tooltip dòng trước, rồi cập nhật version
-  và documentationUrl của Serializables cùng lúc phát hành. Dependency tối thiểu
-  Utils là 4.1.0; khi phát triển dùng cả hai source package local.
+### Fixed
 
+- Preserve SerType changes on prefab variants, nested prefabs and scene instances, including values inherited through multiple levels and list elements.
+
+### Upgrading
+
+- The additive changes use minor version **2.2.0** without changing existing field keys or GUIDs. Release Utils **4.1.0**, which contains the preceding line-tooltip work, first, then update the Serializables version and documentationUrl together at release. The minimum Utils dependency is 4.1.0; development uses both source packages locally.
 
 ## [2.1.0] - 2026-12-04
 
-### Thêm
+### Added
 
-- Dev dùng `[AllowedReferenceTypes]` để giới hạn picker managed reference trực tiếp,
-  `SerRef<T>` và từng item `ListSerRef<T>` theo concrete type hoặc marker/interface.
-  Policy theo ancestor của property, hỗ trợ nhiều tầng và policy riêng cho từng field.
-- Tác giả pack cây kế thừa `ReferenceTypePolicyAttribute` để khai contract và phép
-  kiểm type; phần Editor nối vào TypeFilter của Odin và giữ ràng buộc serialize,
-  declared type cùng filter có sẵn. Implementation Editor là internal.
-- Người sửa Inspector thấy lỗi tại path của giá trị cũ sai policy; dữ liệu vẫn được
-  giữ. Field có policy dùng menu **Clear Reference** để xóa chủ động và ẩn các
-  đường thay type không lọc; trình dựng generic không chạy trên field có policy.
+- Developers use `[AllowedReferenceTypes]` to restrict direct managed-reference pickers, `SerRef<T>` and individual `ListSerRef<T>` items by concrete type or marker/interface. Policy follows property ancestors and supports multiple levels and per-field policies.
 
-### Sửa
+- Package authors derive from `ReferenceTypePolicyAttribute` to declare the contract and type check; Editor integration connects to Odin's TypeFilter while preserving serialization constraints, the declared type and existing filters. The Editor implementation is internal.
 
-- Dev chọn được concrete type chỉ có constructor nhận tham số qua policy picker
-  trực tiếp và wrapper; provider không tự bắt buộc constructor rỗng. Dev có thể
-  giữ cấu hình tạo instance bằng `PolymorphicDrawerSettings` của field.
-- Người dùng chọn type trên field có policy qua `ChoiceSearchWindow` của Utils;
-  bridge giữ tập type đã lọc, Undo/Redo và dữ liệu cũ khi chỉ mở cửa sổ.
+- Inspector users see errors at the paths of old values that violate policy; the data is retained. Policy fields offer **Clear Reference** for explicit clearing and hide unfiltered type-changing routes; the generic builder does not run on policy fields.
 
-### Nâng cấp
+### Fixed
 
-- Người nâng project cài Utils **4.0.2** trở lên theo dependency mới. Dev giữ nguyên
-  field key, GUID, dữ liệu và các caller hiện có của Serializables; chỉ gắn policy
-  cho field cần giới hạn và kiểm dữ liệu cũ được Inspector báo lỗi.
-- Người phát hành dùng minor **2.1.0** cho API bổ sung; version và documentationUrl
-  của manifest giữ ở bản đã phát hành tới bước release.
+- Developers can choose concrete types having only parameterized constructors through direct and wrapper policy pickers; the provider does not impose a parameterless constructor. Field `PolymorphicDrawerSettings` can retain instance-creation configuration.
+
+- Users select types on policy fields through Utils' `ChoiceSearchWindow`; the bridge preserves the filtered type set, Undo/Redo and old data when the window is merely opened.
+
+### Upgrading
+
+- Project upgrades install Utils **4.0.2** or later under the new dependency. Preserve existing Serializables field keys, GUIDs, data and callers; attach policy only to fields needing restrictions and inspect old data reported invalid by the Inspector.
+
+- Publishers use minor version **2.1.0** for the additive API; manifest version and documentationUrl stay at the released version until the release step.
 
 ## [2.0.2] - 2026-12-03
 
-### Sửa
+### Fixed
 
-- Người bảo trì dùng tên hằng cục bộ `Styles` đúng quy ước PascalCase trong
-  `SerMoment.TryParse`; người dùng giữ nguyên API, dữ liệu serialize và cách parse.
+- Maintainers name the local `Styles` constant in `SerMoment.TryParse` using PascalCase; the API, serialized data and parsing behavior remain unchanged for users.
 
 ## [2.0.1] - 2026-12-03
 
-### Sửa
+### Fixed
 
-- Người bảo trì Ads dùng `nameof` cho field nội bộ của EnumMap từ assembly
-  `RiseOn.Ads.Editor`; quyền friend giữ nguyên public API và dữ liệu serialize.
+- Ads maintainers use `nameof` for internal EnumMap fields from assembly `RiseOn.Ads.Editor`; friend access preserves the public API and serialized data.
 
 ## [2.0.0] - 2026-12-03
 
-### Sửa
+### Fixed
 
-- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+- Maintainers use the same tooling revision for launcher, lint and release; the validator checks metadata/GUIDs at `.androidlib` plugin roots.
 
-### Đồng bộ chung
+### Shared synchronization
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+- Maintainers use the launcher, checklist and lint/release workflows at the same SHA/digest-verified UPM revision. Developers run `python tools/riseon.py check` according to CONTRIBUTING; tooling stays in the source repository and outside the package archive.
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- Users find the source repository through package metadata and install the exact manifest version shown in the README example. Maintainers check C# bytes in the worktree, Git blobs and archive before release; the version stays unchanged until release.
 
-### Sửa
+### Fixed
 
-- Người chọn nhiều Unity object có thể bấm **Update keys** mà mỗi EnumMap giữ giá
-  trị riêng; một lần Ctrl+Z hoàn tác cả thao tác. Field map null để Odin cung cấp
-  thao tác tạo giá trị, không gây lỗi khi mở Inspector.
-- `ContainsKey` trả `false` cho số enum chưa khai báo, thống nhất với `TryGetValue`.
-- EnumMap nhận enum có alias: mỗi số một ô, tên chuẩn nhỏ nhất theo thứ tự ordinal;
-  dữ liệu Unity và JSON nhận mọi tên alias. Khi nhiều entry cùng số, tên chuẩn
-  được ưu tiên, rồi tên alias theo thứ tự lưu, cuối cùng mới khớp số.
-- `SerObject<T>.Value` trả `null` cho Unity object đã hủy, thống nhất với `IsNull`.
-  Drawer sửa được cả plain Odin tree; tree có Unity serialization root giữ Undo.
-- Callback của `ListSerObject` dùng `nameof`, được kiểm cả khi compile player.
+- Users selecting multiple Unity objects can click **Update keys** while each EnumMap retains its own values; one Ctrl+Z undoes the entire operation. Null map fields let Odin provide its creation action without causing an error when the Inspector opens.
 
-### Đổi
+- `ContainsKey` returns `false` for undeclared numeric enum values, consistently with `TryGetValue`.
 
-- Hai resolver Odin `ListSerObjectResolver<T>` và `ListSerRefResolver<T>` là
-  implementation internal; Odin vẫn tự đăng ký chúng theo priority của pack.
-- Dependency tối thiểu `com.riseon.utils` là **3.0.0**; project phát triển dùng
-  source Utils local cho đến khi dependency này được phát hành.
-- README con tập trung vào tích hợp và dữ liệu lưu; người dùng xem khai báo/XML
-  trong code khi cần danh sách member.
+- EnumMap accepts enum aliases: one slot per number, with the ordinally smallest canonical name; Unity and JSON data accept every alias name. When several entries share a number, prefer the canonical name, then alias names in stored order, and finally numeric matching.
 
-### Nâng cấp
+- `SerObject<T>.Value` returns `null` for destroyed Unity objects, consistently with `IsNull`. The drawer can edit plain Odin trees; trees with a Unity serialization root preserve Undo.
 
-- Người viết Editor tool bỏ tham chiếu trực tiếp tới `ListSerObjectResolver<T>`
-  và `ListSerRefResolver<T>`; để Odin chọn resolver cho field `ListSerObject<T>`
-  hoặc `ListSerRef<T>`. Tool cần resolver riêng kế thừa base resolver của Odin.
-- Bản phát hành tiếp theo của Serializables cần **major 2.0.0** để thể hiện contract
-  đã bỏ `[FlattenSingleKey]` và drawer nhận drop trên `SerObject<T>[]` hoặc
-  `List<SerObject<T>>` trong dòng 1.0.x. Xóa `[FlattenSingleKey]` khỏi field; dùng
-  `ListSerObject<T>` khi cần picker/drop của pack. Không đổi tag đã phát hành.
-- Người nâng project cài Utils 3.0.0 cùng Serializables; sửa caller của Utils theo
-  CHANGELOG của Utils. Version và documentationUrl của manifest chờ bước phát hành.
-- Người có enum alias kiểm giá trị và bấm **Update keys** để lưu một entry chuẩn
-  cho mỗi số. Bước này không đổi field key hoặc GUID và không tự sửa dữ liệu project.
+- `ListSerObject` callbacks use `nameof`, also checked when compiling the Player.
+
+### Changed
+
+- The Odin resolvers `ListSerObjectResolver<T>` and `ListSerRefResolver<T>` are internal implementations; Odin still registers them automatically using the pack's priority.
+
+- The minimum `com.riseon.utils` dependency is **3.0.0**; development projects use local Utils sources until that dependency is released.
+
+- Child READMEs focus on integration and stored data; users consult code declarations/XML documentation for member lists.
+
+### Upgrading
+
+- Editor tool authors remove direct references to `ListSerObjectResolver<T>` and `ListSerRefResolver<T>` and let Odin choose the resolver for `ListSerObject<T>` or `ListSerRef<T>` fields. Tools needing their own resolver derive from Odin's base resolver.
+
+- The next Serializables release requires **major 2.0.0** to reflect the contract that removed `[FlattenSingleKey]` and the drop drawer for `SerObject<T>[]` or `List<SerObject<T>>` during 1.0.x. Remove `[FlattenSingleKey]` from fields; use `ListSerObject<T>` for the pack's picker/drop behavior. Do not change released tags.
+
+- Project upgrades install Utils 3.0.0 with Serializables and update Utils callers according to its CHANGELOG. Manifest version and documentationUrl wait for the release step.
+
+- Users with enum aliases inspect values and click **Update keys** to save one canonical entry per number. This changes neither field keys nor GUIDs and does not automatically modify project data.
 
 ## [1.0.6] - 2026-11-26
 
-### Thêm
+### Added
 
-- `EnumMap` theo `[NoRowShade]` của `com.riseon.utils`: field gắn nó thì các dòng không tô
-  sọc xen kẽ.
+- `EnumMap` honors `[NoRowShade]` from `com.riseon.utils`: fields bearing it have no alternating row shading.
 
-### Sửa
+### Fixed
 
-- Ô search trên thanh của `EnumMap` nằm giữa thanh theo chiều dọc; trước đó nó dính
-  mép trên vì kiểu ô search thấp hơn một dòng.
+- The search field in the `EnumMap` bar is vertically centered; previously it touched the top edge because its search style was shorter than one line.
 
-### Đổi
+### Changed
 
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 2.0.0.
+- Update RiseOn dependencies to the versions released together: `com.riseon.utils` 2.0.0.
 
 ## [1.0.5] - 2026-11-20
 
-### Đổi
+### Changed
 
-- Cần Unity 6000.3, bản đang dùng để phát triển: `package.json` ghi `unity`, nên Package
-  Manager không cài pack vào project Unity cũ hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 1.0.18.
+- Require Unity 6000.3, the development version: `package.json` declares `unity`, so Package Manager does not install the pack into older Unity projects.
+
+- Update RiseOn dependencies to the versions released together: `com.riseon.utils` 1.0.18.
 
 ## [1.0.4] - 2026-11-20
 
-### Thêm
+### Added
 
-- Kéo object từ Project hay Hierarchy vào `ListSerObject`: thả ở tay nắm, ở ×, ở khe giữa hai
-  dòng hay dưới dòng cuối thì chèn vào đúng chỗ đó, các dòng dạt ra mở một ô cho nó; thả lên ô
-  object của một dòng thì ô đó nhận; thả lên thanh tiêu đề thì thêm vào cuối, cả mục sáng lên.
-- + của `ListSerObject` mở cửa sổ tìm kiếm của ô `SerObject` và thêm object được chọn vào cuối;
-  chọn None thì thêm một dòng trống.
+- Drag objects from Project or Hierarchy into `ListSerObject`: dropping on a handle, the remove icon, a gap between rows or below the last row inserts at that position, shifting rows to open a slot; dropping on a row's object field assigns that field; dropping on the header appends and highlights the entire section.
 
-### Đổi
+- The `ListSerObject` + button opens the `SerObject` field's search window and appends the selected object; selecting None adds an empty row.
 
-- `EnumMap` là một mục gập mở như mục của trang settings RiseOn: tên trên thanh, ô tìm trên
-  thanh khi mục mở, các key là dòng sọc của `SectionRows`. Gắn `HideLabel` thì chỉ vẽ các dòng,
-  không thanh và khung: nơi chứa map đã đặt tên và khung cho nó. Nút cập nhật key thành
-  **Update keys**, nằm trong hộp cảnh báo.
-- `ListSerRef`, `ListSerObject` vẽ thành mục `[SectionList]`: + trên thanh, × ở dòng, kéo tay
-  nắm đổi chỗ. Cần `com.riseon.utils` 1.0.15.
-- `EnumMap` bỏ Alt+Shift+click riêng của nó: Alt+click foldout của map mở hay gập mọi thứ
-  bên dưới nhờ `RecursiveFoldoutDrawer` của `com.riseon.utils`, như mọi foldout khác.
+### Changed
 
-### Bỏ
+- `EnumMap` is a collapsible section like those in RiseOn settings: its name is on the bar, search is on the bar while expanded, and keys use striped `SectionRows`. `HideLabel` draws only the rows, without the bar or frame, because the containing map already has a name and frame. The key-update button is named **Update keys** and sits in the warning box.
 
-- `[FlattenSingleKey]`: map của enum một member vẽ như mọi map khác. Xóa attribute khỏi field
-  đang gắn nó.
-- Drawer nhận object kéo vào mảng `SerObject<T>[]` và `List<SerObject<T>>`: hai kiểu đó là list
-  của Odin như mọi list khác. Muốn kéo object vào thì đổi field sang `ListSerObject<T>`.
+- `ListSerRef` and `ListSerObject` draw as `[SectionList]` sections: + on the bar, a remove icon on each row and draggable reorder handles. Require `com.riseon.utils` 1.0.15.
+
+- Remove `EnumMap`'s special Alt+Shift+click: Alt+click on its foldout expands or collapses everything below through `RecursiveFoldoutDrawer` from `com.riseon.utils`, like every other foldout.
+
+### Removed
+
+- Remove `[FlattenSingleKey]`: single-member enum maps draw like other maps. Remove the attribute from fields using it.
+
+- Remove the object-drop drawer for `SerObject<T>[]` arrays and `List<SerObject<T>>`: these are ordinary Odin lists. Change fields to `ListSerObject<T>` to accept object drops.
 
 ## [1.0.3] - 2026-09-28
 
-### Đổi
+### Changed
 
-- Symbol bật converter JSON đổi từ `HAS_NEWTONSOFT` thành `SERIALIZABLES_SUPPORT_NEWTONSOFT`,
-  mang tiền tố tên pack để không trùng với symbol project tự đặt. Project dùng package
-  Newtonsoft không phải sửa gì. Project dùng DLL Newtonsoft và đã tự thêm `HAS_NEWTONSOFT` vào
-  *Scripting Define Symbols* thì đổi sang tên mới, nếu không các converter JSON sẽ không được
-  biên dịch.
+- Rename the JSON-converter symbol from `HAS_NEWTONSOFT` to `SERIALIZABLES_SUPPORT_NEWTONSOFT`, adding the package prefix to avoid collisions with project-defined symbols. Projects using the Newtonsoft package need no changes. Projects using a Newtonsoft DLL and a manually added `HAS_NEWTONSOFT` in *Scripting Define Symbols* must rename it or the JSON converters will not compile.
 
 ## [1.0.2] - 2026-09-25
 
-### Sửa
+### Fixed
 
-- Pack tự dùng Odin nên có assembly `RiseOn.Serializables.Requirements` của riêng nó: thiếu Odin Inspector,
-  hoặc thiếu define `ODIN_INSPECTOR` ở nền tảng đang chọn, thì báo một lỗi nói rõ pack này cần Odin.
+- Because the pack uses Odin itself, it has its own `RiseOn.Serializables.Requirements` assembly: missing Odin Inspector or the `ODIN_INSPECTOR` define on the selected platform produces an error explicitly stating that this pack needs Odin.
 
 ## [1.0.1] - 2026-09-25
 
-### Sửa
+### Fixed
 
-- Các assembly dùng Odin có thêm `defineConstraints: ODIN_INSPECTOR`: thiếu Odin thì chúng
-  được bỏ qua, và lỗi giải thích nằm ở `RiseOn.Utils.Requirements`.
-- Phụ thuộc tối thiểu `com.riseon.utils` 1.0.1.
+- Odin-dependent assemblies add `defineConstraints: ODIN_INSPECTOR`: they are skipped without Odin, and `RiseOn.Utils.Requirements` provides the explanatory error.
+
+- The minimum `com.riseon.utils` dependency is 1.0.1.
 
 ## [1.0.0] - 2026-09-23
 
-### Thêm
+### Added
 
-- `EnumMap<TKey, TValue>`: map theo enum, luôn đủ key, lưu được. Mỗi entry lưu cả số lẫn
-  tên của key, nên giá trị vẫn đúng khi enum chèn, xóa hay đổi tên member.
-  `[FlattenSingleKey]` vẽ map của enum chỉ có một member thành một ô giá trị.
-- `SerObject<T>`, `ListSerObject<T>`: tham chiếu `UnityEngine.Object` qua interface. Nút chọn
-  mở cửa sổ tìm kiếm của `com.riseon.utils`, tô sẵn giá trị đang gán.
-- `SerRef<T>`, `ListSerRef<T>`: `[SerializeReference]` có ô chọn type cho từng phần tử.
-- `SerMoment`: thời điểm lưu bằng mili giây Unix, dùng như `DateTime` ở UTC+0: cộng
-  trừ, so sánh, định dạng, đọc từ chuỗi, đổi qua lại với `DateTime` và `DateTimeOffset`.
-  Drawer gập mở: dòng tiêu đề theo UTC+0 bôi đen copy được, mở ra là slider cho giờ,
-  phút, giây, mili giây, ngày, tháng, năm; chuột phải có Now và Reset.
-  Giờ mạng nằm ở `NetworkTime` của `com.riseon.utils.network`.
-- `SerMoment`, `SerRef<T>`, `SerObject<T>` gắn `[DataContract]`: Newtonsoft.Json ghi và đọc được mà
-  pack không phụ thuộc Newtonsoft.
-- Converter JSON cho `SerRef<T>` (bỏ tầng `value`), `SerMoment` (số mili giây trơn) và
-  `EnumMap<TKey, TValue>` (mảng entry, đọc được sau khi enum đổi), tự bật khi project có
-  `com.unity.nuget.newtonsoft-json`.
-- Drawer Odin cho các kiểu trên.
+- `EnumMap<TKey, TValue>` is a serializable enum map with all keys always present. Each entry stores both the key's number and name so values survive inserted, deleted or renamed enum members. `[FlattenSingleKey]` draws a single-member enum map as one value field.
+
+- `SerObject<T>` and `ListSerObject<T>` reference `UnityEngine.Object` through interfaces. The picker button opens the `com.riseon.utils` search window with the assigned value highlighted.
+
+- `SerRef<T>` and `ListSerRef<T>` provide `[SerializeReference]` with a type picker for each item.
+
+- `SerMoment` stores a time as Unix milliseconds and works like `DateTime` at UTC+0: arithmetic, comparison, formatting, parsing and conversion to and from `DateTime` and `DateTimeOffset`. Its collapsible drawer has a selectable, copyable UTC+0 header; expanded, it offers sliders for hours, minutes, seconds, milliseconds, day, month and year, and a context menu with Now and Reset. Network time is provided by `NetworkTime` in `com.riseon.utils.network`.
+
+- `SerMoment`, `SerRef<T>` and `SerObject<T>` carry `[DataContract]`: Newtonsoft.Json can read and write them without the pack depending on Newtonsoft.
+
+- JSON converters for `SerRef<T>` (without the `value` wrapper), `SerMoment` (a bare millisecond number) and `EnumMap<TKey, TValue>` (an entry array readable after enum changes) activate automatically when the project has `com.unity.nuget.newtonsoft-json`.
+
+- Odin drawers for the types above.

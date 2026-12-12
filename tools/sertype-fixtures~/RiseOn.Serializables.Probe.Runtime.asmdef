@@ -1,0 +1,10 @@
+{
+  "name": "RiseOn.Serializables.Probe.Runtime",
+  "references": [
+    "RiseOn.Serializables"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "rootNamespace": "RiseOn.Serializables.Probe.Runtime"
+}
